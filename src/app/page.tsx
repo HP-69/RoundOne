@@ -27,7 +27,7 @@ export default async function HomePage() {
             Practise the interview out loud.
           </h1>
           <p className="mt-5 mb-10 max-w-xl text-lg text-muted">
-            Verdict asks five topics, digs in when an answer is thin, and scores you with quotes from what you actually said.
+            Verdict covers five topics, digs in when an answer is thin, and scores you with quotes from what you actually said.
           </p>
           <SetupForm />
         </div>
