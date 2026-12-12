@@ -1,0 +1,141 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { CompetencyRadar, TurnBars } from "@/components/AnalyticsCharts";
+import { Brand } from "@/components/Brand";
+import { TurnBreakdown, type Turn } from "@/components/TurnBreakdown";
+import { VerdictBadge } from "@/components/VerdictBadge";
+import { getSession } from "@/lib/interviewService";
+import { DOMAINS, LEVELS, SCRIPTED_EVALUATOR, type SessionView } from "@/lib/schemas";
+import { competencyAverages, turnAverage } from "@/lib/scoring";
+
+export const metadata: Metadata = { title: "Report" };
+
+function pairTurns(session: SessionView): Turn[] {
+  const evaluations = new Map(session.evaluations.map((e) => [e.messageId, e]));
+  return session.messages.flatMap((message, i) => {
+    const evaluation = evaluations.get(message.id);
+    return evaluation ? [{ question: session.messages[i - 1].content, answer: message, evaluation }] : [];
+  });
+}
+
+export default async function ReportPage({ params }: { params: Promise<{ id: string }> }) {
+  const session = await getSession((await params).id);
+  if (!session) notFound();
+  if (!session.report) redirect(`/interview/${session.id}`);
+
+  const { report } = session;
+  const turns = pairTurns(session);
+  const topicsCovered = new Set(session.evaluations.map((e) => e.topic)).size;
+  const spoken = turns.some((t) => t.answer.durationMs !== null);
+
+  return (
+    <div className="mx-auto w-full max-w-6xl px-5 pb-20 sm:px-8">
+      <header className="flex items-center justify-between py-6">
+        <Brand />
+        <Link href="/" className="rounded-xl bg-pine px-5 py-2.5 font-semibold text-white hover:bg-pine-deep">New interview</Link>
+      </header>
+
+      {session.evaluator === SCRIPTED_EVALUATOR && (
+        <p className="mb-6 rounded-lg bg-marker px-4 py-2.5 text-sm">
+          <strong>Demo report.</strong> These scores come from keyword matching, not an AI model.
+        </p>
+      )}
+
+      <main className="space-y-14">
+        <section className="grid gap-8 rounded-3xl bg-pine-deep p-6 text-room-text sm:p-10 lg:grid-cols-[1fr_auto] lg:items-end">
+          <div>
+            <h1 className="font-display text-3xl font-bold tracking-tight sm:text-5xl">{DOMAINS[session.domain].label}</h1>
+            <p className="mt-3 text-room-muted">
+              {LEVELS[session.level].label} level, {new Date(session.createdAt).toLocaleDateString("en", { dateStyle: "long" })}.{" "}
+              {turns.length} {turns.length === 1 ? "answer" : "answers"} across {topicsCovered} of {session.topics.length} topics.
+            </p>
+          </div>
+          <div className="flex items-center gap-5">
+            <p className="font-display text-6xl leading-none font-bold tabular-nums sm:text-7xl">
+              {report.overallScore.toFixed(1)}
+              <span className="text-2xl font-medium text-room-muted"> / 5</span>
+            </p>
+            <VerdictBadge band={report.verdictBand} large />
+          </div>
+        </section>
+
+        <section aria-labelledby="speech">
+          <h2 id="speech" className="sr-only">Speech</h2>
+          <dl className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-3">
+            <Metric label="Speaking pace" value={report.avgWpm} unit="words per minute" />
+            <Metric label="Filler words" value={report.totalFillerWords} unit="in total" />
+            <Metric
+              label="Time to start answering"
+              value={report.avgResponseLatencyMs === null ? null : (report.avgResponseLatencyMs / 1000).toFixed(1)}
+              unit="seconds on average"
+            />
+          </dl>
+          {!spoken && <p className="mt-3 text-sm text-muted">Pace and response time are only measured for spoken answers.</p>}
+        </section>
+
+        <section className="grid gap-5 lg:grid-cols-2">
+          <ChartCard title="Average by competency">
+            <CompetencyRadar averages={competencyAverages(session.evaluations)} />
+          </ChartCard>
+          <ChartCard title="Average by answer">
+            <TurnBars turns={turns.map((t, i) => ({ name: `Q${i + 1}`, topic: t.evaluation.topic, average: turnAverage(t.evaluation) }))} />
+          </ChartCard>
+        </section>
+
+        <section className="grid gap-x-10 gap-y-8 lg:grid-cols-3">
+          <Bullets title="What worked" items={report.strengths} />
+          <Bullets title="What held you back" items={report.weakAreas} />
+          <Bullets title="What to do next" items={report.nextSteps} />
+        </section>
+
+        <section aria-labelledby="answers">
+          <h2 id="answers" className="font-display text-3xl font-bold tracking-tight">Answer by answer</h2>
+          <p className="mt-2 mb-6 text-muted">
+            <span className="marker">Highlighted text</span> is the passage the depth score rests on.
+          </p>
+          <TurnBreakdown turns={turns} />
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function Metric({ label, value, unit }: { label: string; value: string | number | null; unit: string }) {
+  return (
+    <div className="bg-surface p-5 sm:p-6">
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="mt-1">
+        {value === null ? (
+          <span className="font-display text-xl font-semibold text-muted">Not measured</span>
+        ) : (
+          <>
+            <span className="font-display text-3xl font-bold tabular-nums">{value}</span> <span className="text-sm text-muted">{unit}</span>
+          </>
+        )}
+      </dd>
+    </div>
+  );
+}
+
+function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0 rounded-2xl border border-line bg-surface p-5 sm:p-6">
+      <h2 className="mb-4 font-semibold">{title}</h2>
+      {children}
+    </div>
+  );
+}
+
+function Bullets({ title, items }: { title: string; items: string[] }) {
+  return (
+    <div>
+      <h2 className="mb-4 border-b-2 border-ink pb-3 font-display text-xl font-bold">{title}</h2>
+      <ul className="space-y-3 leading-relaxed">
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
