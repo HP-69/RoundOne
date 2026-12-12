@@ -1,0 +1,115 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum SessionStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum MessageRole {
+  AI
+  CANDIDATE
+}
+
+enum NextAction {
+  follow_up
+  next_topic
+  finish
+}
+
+enum VerdictBand {
+  STRONG_HIRE  @map("Strong Hire")
+  HIRE         @map("Hire")
+  LEAN_NO_HIRE @map("Lean No Hire")
+  NO_HIRE      @map("No Hire")
+}
+
+model InterviewSession {
+  id            String        @id @default(cuid())
+  domain        String
+  level         String
+  resumeContext String?
+  /// What asked and scored: a Gemini model id, or "scripted" for the offline demo.
+  evaluator     String
+  status        SessionStatus @default(IN_PROGRESS)
+  /// Ordered topic plan produced by contextLoader: [{ title, focus }]
+  topics        Json
+  currentTopic  String
+  topicIndex    Int           @default(0)
+  followUpCount Int           @default(0)
+  maxTopics     Int           @default(5)
+  /// Optimistic lock: bumped once per accepted turn so concurrent submits cannot both win.
+  version       Int           @default(0)
+  createdAt     DateTime      @default(now())
+  completedAt   DateTime?
+
+  messages    Message[]
+  evaluations TurnEvaluation[]
+  report      FinalReport?
+
+  @@index([createdAt])
+}
+
+model Message {
+  id                String      @id @default(cuid())
+  sessionId         String
+  role              MessageRole
+  content           String
+  /// Position in the conversation. Timestamps can tie inside one transaction.
+  sequence          Int
+  /// Speaking time, first word to last. Null for typed answers.
+  durationMs        Int?
+  wordCount         Int         @default(0)
+  fillerWordCount   Int         @default(0)
+  /// End of AI speech to first candidate word. Null for typed answers.
+  responseLatencyMs Int?
+  createdAt         DateTime    @default(now())
+
+  session    InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  evaluation TurnEvaluation?
+
+  @@unique([sessionId, sequence])
+}
+
+model TurnEvaluation {
+  id             String     @id @default(cuid())
+  sessionId      String
+  messageId      String     @unique
+  topic          String
+  depthScore     Int
+  accuracyScore  Int
+  clarityScore   Int
+  tradeoffsScore Int
+  /// Verbatim span of the answer, or empty when the evaluator had nothing to cite.
+  evidenceQuote  String
+  feedback       String
+  nextAction     NextAction
+  createdAt      DateTime   @default(now())
+
+  session InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  message Message          @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+model FinalReport {
+  id                   String      @id @default(cuid())
+  sessionId            String      @unique
+  overallScore         Float
+  verdictBand          VerdictBand
+  strengths            Json
+  weakAreas            Json
+  nextSteps            Json
+  avgWpm               Float?
+  totalFillerWords     Int
+  avgResponseLatencyMs Int?
+  createdAt            DateTime    @default(now())
+
+  session InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
