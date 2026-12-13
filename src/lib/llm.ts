@@ -1,10 +1,10 @@
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
-import { ConfigError, llmProvider } from "./env";
-import { locateQuote } from "./evidence";
-import type { InterviewContext, InterviewLlm, TranscriptLine } from "./interviewLlm";
-import { DOMAINS, LEVELS, questionSchema, reportSynthesisSchema, rubricSchema, topicPlanSchema } from "./schemas";
-import { createScriptedLlm } from "./scriptedLlm";
+import { ConfigError, llmProvider } from "@/server/config/env";
+import { locateQuote } from "@/lib/evidence";
+import type { InterviewContext, InterviewLlm, TranscriptLine } from "@/lib/interviewLlm";
+import { DOMAINS, LEVELS, questionSchema, reportSynthesisSchema, rubricSchema, topicPlanSchema } from "@/lib/schemas";
+import { createScriptedLlm } from "@/lib/scriptedLlm";
 
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const REQUEST_TIMEOUT_MS = 30_000;

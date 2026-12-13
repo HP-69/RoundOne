@@ -1,4 +1,4 @@
-import type { Domain, Evaluation, Level, ReportSynthesis, Rubric, Topic } from "./schemas";
+import type { Domain, Evaluation, Level, ReportSynthesis, Rubric, Topic } from "@/lib/schemas";
 
 export type TranscriptLine = { role: "AI" | "CANDIDATE"; content: string };
 

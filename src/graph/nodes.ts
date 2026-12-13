@@ -11,7 +11,7 @@ import {
 } from "@/lib/schemas";
 import { decideNextAction, overallScore, reconcileBand } from "@/lib/scoring";
 import { aggregateSpeech } from "@/lib/telemetry";
-import type { InterviewStateType } from "./state";
+import type { InterviewStateType } from "@/graph/state";
 
 type Update = Partial<InterviewStateType>;
 

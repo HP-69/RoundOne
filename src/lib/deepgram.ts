@@ -1,6 +1,6 @@
 import { DeepgramClient } from "@deepgram/sdk";
-import { ConfigError } from "./env";
-import { ApiError } from "./errors";
+import { ConfigError } from "@/server/config/env";
+import { ApiError } from "@/lib/errors";
 
 /** Only has to outlive the WebSocket handshake; an open stream is not cut off when it expires. */
 const TOKEN_TTL_SECONDS = 30;
