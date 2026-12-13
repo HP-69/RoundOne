@@ -1,0 +1,79 @@
+import { runInterviewGraph } from "@/graph/interviewGraph";
+import type { InterviewStateType } from "@/graph/state";
+import type { InterviewLlm } from "@/lib/interviewLlm";
+import { evaluationSchema, finalReportSchema, MAX_FOLLOW_UPS } from "@/lib/schemas";
+import { createScriptedLlm } from "@/lib/scriptedLlm";
+import { countFillerWords, countWords } from "@/lib/telemetry";
+import type { Sample } from "./samples";
+
+export type SampleResult = { sample: Sample; state: InterviewStateType; path: string; problems: string[] };
+
+const CODE = { follow_up: "U", next_topic: "N", finish: "F" } as const;
+const SPEAKING_WPM = 140;
+
+/** Plays one sample the way the app does: one graph run per answer, state carried between runs. */
+export async function runSample(sample: Sample, llm: InterviewLlm): Promise<SampleResult> {
+  const { domain, level } = sample;
+  // Topics are pinned so that the written answers match the questions in live runs too.
+  const topics = await createScriptedLlm().planTopics({ domain, level, resumeContext: null });
+  const opening = await llm.askQuestion({ domain, level, resumeContext: null, mode: "opening", topic: topics[0], lastEvaluation: null, transcript: [] });
+
+  let state: Partial<InterviewStateType> = {
+    domain, level, topics, topicIndex: 0, followUpCount: 0, transcript: [{ role: "AI", content: opening }],
+  };
+  const problems: string[] = [];
+  const maxTurns = topics.length * (MAX_FOLLOW_UPS + 1);
+
+  for (let turn = 0; turn < maxTurns && !state.report; turn++) {
+    const { topicIndex = 0, followUpCount = 0 } = state;
+    const attempts = sample.answers[topicIndex];
+    const content = attempts[Math.min(followUpCount, attempts.length - 1)];
+    const wordCount = countWords(content);
+    const next = await runInterviewGraph(llm, {
+      ...state,
+      pendingAnswers: [{
+        content,
+        telemetry: {
+          wordCount,
+          fillerWordCount: countFillerWords(content),
+          durationMs: Math.round((wordCount / SPEAKING_WPM) * 60_000),
+          responseLatencyMs: 1200,
+        },
+      }],
+    });
+    problems.push(...checkTurn(turn, content, { topicIndex, followUpCount, topicCount: topics.length }, next));
+    state = next;
+  }
+
+  const finished = state as InterviewStateType;
+  if (!finalReportSchema.safeParse(finished.report).success) problems.push("no valid final report");
+  return { sample, state: finished, path: finished.evaluations.map((e) => CODE[e.nextAction]).join(""), problems };
+}
+
+/** The routing rules, restated independently of `decideNextAction` so a bug there is caught here. */
+function checkTurn(
+  turn: number,
+  answer: string,
+  before: { topicIndex: number; followUpCount: number; topicCount: number },
+  after: InterviewStateType,
+): string[] {
+  const problems: string[] = [];
+  const say = (message: string) => problems.push(`turn ${turn + 1}: ${message}`);
+
+  const parsed = evaluationSchema.safeParse(after.evaluations.at(-1));
+  if (!parsed.success) return [`turn ${turn + 1}: evaluation does not match the schema`];
+  const { depthScore, evidenceQuote, nextAction } = parsed.data;
+
+  const isLast = before.topicIndex === before.topicCount - 1;
+  const shouldProbe = depthScore < 3 && before.followUpCount < 2;
+  const expected = shouldProbe ? "follow_up" : isLast ? "finish" : "next_topic";
+  if (nextAction !== expected) say(`routed to ${nextAction}, expected ${expected}`);
+
+  const position = { follow_up: [0, 1], next_topic: [1, -before.followUpCount], finish: [0, 0] }[nextAction];
+  if (after.topicIndex !== before.topicIndex + position[0] || after.followUpCount !== before.followUpCount + position[1]) {
+    say(`moved to topic ${after.topicIndex}, follow-up ${after.followUpCount}`);
+  }
+  if (Boolean(after.report) !== (nextAction === "finish")) say("report generated at the wrong time");
+  if (!answer.includes(evidenceQuote)) say("evidence quote is not verbatim");
+  return problems;
+}

@@ -1,5 +1,5 @@
 import type { InterviewLlm } from "./interviewLlm";
-import { bandForScore, COMPETENCIES, competencyAverages, turnAverage } from "./scoring";
+import { bandForScore, COMPETENCIES, competencyAverages, overallScore } from "./scoring";
 import { DOMAINS, SCRIPTED_EVALUATOR, type Domain, type Topic } from "./schemas";
 import { countFillerWords, tokenize } from "./telemetry";
 
@@ -91,28 +91,32 @@ export function createScriptedLlm(): InterviewLlm {
       };
     },
 
-    async askQuestion({ mode, domain, topic }) {
+    async askQuestion({ mode, domain, topic, transcript }) {
       const { question, probe } = find(domain, topic.title);
       if (mode === "opening") return `Hi, thanks for joining. Let's start with ${topic.title}. ${question}`;
+      const probed = transcript.some((line) => line.role === "AI" && line.content.includes(probe));
+      if (mode === "follow_up" && probed) return "Can you make that concrete? Give me one real example, and tell me what could go wrong with it.";
       if (mode === "follow_up") return `Let's stay on that a little longer. ${probe}`;
       return `Thanks. Let's move on to ${topic.title}. ${question}`;
     },
 
-    async synthesizeReport({ domain, overallScore, evaluations }) {
+    async synthesizeReport({ domain, overallScore: score, evaluations }) {
       const averages = competencyAverages(evaluations);
       const ranked = [...COMPETENCIES].sort((a, b) => averages[b.key] - averages[a.key]);
-      const turns = [...evaluations].sort((a, b) => turnAverage(b) - turnAverage(a));
-      const [top, bottom] = [turns[0], turns[turns.length - 1]];
+      const topics = [...new Set(evaluations.map((e) => e.topic))]
+        .map((topic) => ({ topic, average: overallScore(evaluations.filter((e) => e.topic === topic)) }))
+        .sort((a, b) => b.average - a.average);
+      const [top, bottom] = [topics[0], topics[topics.length - 1]];
       const [best, worst] = [ranked[0], ranked[ranked.length - 1]];
       return {
-        verdictBand: bandForScore(overallScore),
+        verdictBand: bandForScore(score),
         strengths: [
           `${best.label} was your most consistent dimension, averaging ${averages[best.key]} out of 5.`,
-          `Your best answer was on ${top.topic}, averaging ${turnAverage(top)} out of 5.`,
+          `${top.topic} was your strongest topic, averaging ${top.average} out of 5.`,
         ],
         weakAreas: [
           `${worst.label} held the score back, averaging ${averages[worst.key]} out of 5.`,
-          `${bottom.topic} was the weakest answer, averaging ${turnAverage(bottom)} out of 5.`,
+          ...(topics.length > 1 ? [`${bottom.topic} was your weakest topic, averaging ${bottom.average} out of 5.`] : []),
         ],
         nextSteps: [
           `Revisit ${bottom.topic} and practise explaining the mechanism out loud in under two minutes.`,

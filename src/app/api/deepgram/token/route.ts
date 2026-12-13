@@ -1,0 +1,16 @@
+import { z } from "zod";
+import { mintStreamingToken } from "@/lib/deepgram";
+import { ApiError, parseBody, respond } from "@/lib/errors";
+import { getSession } from "@/lib/interviewService";
+
+const tokenRequestSchema = z.object({ sessionId: z.string().min(1) });
+
+/** Tokens are only issued for an interview that is still running. */
+export function POST(request: Request) {
+  return respond(async () => {
+    const { sessionId } = await parseBody(request, tokenRequestSchema);
+    const session = await getSession(sessionId);
+    if (session?.status !== "IN_PROGRESS") throw new ApiError(404, "No interview in progress with that id");
+    return mintStreamingToken();
+  });
+}

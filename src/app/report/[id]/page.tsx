@@ -47,12 +47,12 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
           <div>
             <h1 className="font-display text-3xl font-bold tracking-tight sm:text-5xl">{DOMAINS[session.domain].label}</h1>
             <p className="mt-3 text-room-muted">
-              {LEVELS[session.level].label} level, {new Date(session.createdAt).toLocaleDateString("en", { dateStyle: "long" })}.{" "}
+              {LEVELS[session.level].label}, {new Date(session.createdAt).toLocaleDateString("en", { dateStyle: "long" })}.{" "}
               {turns.length} {turns.length === 1 ? "answer" : "answers"} across {topicsCovered} of {session.topics.length} topics.
             </p>
           </div>
-          <div className="flex items-center gap-5">
-            <p className="font-display text-6xl leading-none font-bold tabular-nums sm:text-7xl">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
+            <p className="font-display text-6xl leading-none font-bold whitespace-nowrap tabular-nums sm:text-7xl">
               {report.overallScore.toFixed(1)}
               <span className="text-2xl font-medium text-room-muted"> / 5</span>
             </p>
