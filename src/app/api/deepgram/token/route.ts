@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { mintStreamingToken } from "@/lib/deepgram";
+import { mintStreamingToken } from "@/server/speech/deepgram";
 import { ApiError, parseBody, respond } from "@/server/http/respond";
 import { getSession } from "@/lib/interviewService";
 
