@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { SAMPLES } from "@/evals/samples";
-import { db } from "@/lib/db";
+import { db } from "@/server/db/client";
 import { startInterview, takeTurn } from "@/lib/interviewService";
 import { createScriptedLlm } from "@/lib/scriptedLlm";
 import { countWords } from "@/lib/telemetry";
