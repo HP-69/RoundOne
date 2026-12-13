@@ -1,4 +1,4 @@
-import { parseBody, respond } from "@/lib/errors";
+import { parseBody, respond } from "@/server/http/respond";
 import { takeTurn } from "@/lib/interviewService";
 import { turnRequestSchema } from "@/lib/schemas";
 
