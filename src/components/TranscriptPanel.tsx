@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { MessageView } from "@/lib/schemas";
+import type { MessageView } from "@/features/interview/schemas";
 
 export type LiveTranscript = { final: string; interim: string };
 

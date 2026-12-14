@@ -4,7 +4,7 @@ import { SetupForm } from "@/components/SetupForm";
 import { VerdictBadge } from "@/components/VerdictBadge";
 import { llmProvider } from "@/server/config/env";
 import { listRecentSessions, type SessionSummary } from "@/lib/interviewService";
-import { DOMAINS, LEVELS } from "@/lib/schemas";
+import { DOMAINS, LEVELS } from "@/features/interview/schemas";
 
 export const dynamic = "force-dynamic";
 

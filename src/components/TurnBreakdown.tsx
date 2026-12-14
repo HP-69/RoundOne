@@ -1,6 +1,6 @@
-import { locateQuote } from "@/lib/evidence";
-import type { EvaluationView, MessageView, NextAction } from "@/lib/schemas";
-import { COMPETENCIES } from "@/lib/scoring";
+import { locateQuote } from "@/features/interview/domain/evidence";
+import type { EvaluationView, MessageView, NextAction } from "@/features/interview/schemas";
+import { COMPETENCIES } from "@/features/interview/domain/scoring";
 
 export type Turn = { question: string; answer: MessageView; evaluation: EvaluationView };
 

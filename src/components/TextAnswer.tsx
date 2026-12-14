@@ -1,6 +1,6 @@
 "use client";
 
-import { MAX_ANSWER_CHARS } from "@/lib/schemas";
+import { MAX_ANSWER_CHARS } from "@/features/interview/schemas";
 
 type Props = {
   value: string;

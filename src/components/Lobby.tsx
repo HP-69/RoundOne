@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { DOMAINS, LEVELS, type SessionView } from "@/lib/schemas";
+import { DOMAINS, LEVELS, type SessionView } from "@/features/interview/schemas";
 
 export type AnswerMode = "voice" | "text";
 

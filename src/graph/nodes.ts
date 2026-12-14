@@ -1,4 +1,4 @@
-import { locateQuote } from "@/lib/evidence";
+import { locateQuote } from "@/features/interview/domain/evidence";
 import type { InterviewLlm } from "@/lib/interviewLlm";
 import {
   evaluationSchema,
@@ -8,9 +8,9 @@ import {
   reportSynthesisSchema,
   rubricSchema,
   topicPlanSchema,
-} from "@/lib/schemas";
-import { decideNextAction, overallScore, reconcileBand } from "@/lib/scoring";
-import { aggregateSpeech } from "@/lib/telemetry";
+} from "@/features/interview/schemas";
+import { decideNextAction, overallScore, reconcileBand } from "@/features/interview/domain/scoring";
+import { aggregateSpeech } from "@/features/interview/domain/telemetry";
 import type { InterviewStateType } from "@/graph/state";
 
 type Update = Partial<InterviewStateType>;

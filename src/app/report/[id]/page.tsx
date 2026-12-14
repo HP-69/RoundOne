@@ -6,8 +6,8 @@ import { Brand } from "@/components/Brand";
 import { TurnBreakdown, type Turn } from "@/components/TurnBreakdown";
 import { VerdictBadge } from "@/components/VerdictBadge";
 import { getSession } from "@/lib/interviewService";
-import { DOMAINS, LEVELS, SCRIPTED_EVALUATOR, type SessionView } from "@/lib/schemas";
-import { competencyAverages, turnAverage } from "@/lib/scoring";
+import { DOMAINS, LEVELS, SCRIPTED_EVALUATOR, type SessionView } from "@/features/interview/schemas";
+import { competencyAverages, turnAverage } from "@/features/interview/domain/scoring";
 
 export const metadata: Metadata = { title: "Report" };
 

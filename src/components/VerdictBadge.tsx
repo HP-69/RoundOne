@@ -1,4 +1,4 @@
-import type { VerdictBand } from "@/lib/schemas";
+import type { VerdictBand } from "@/features/interview/schemas";
 
 const STYLES: Record<VerdictBand, { className: string; icon: string }> = {
   "Strong Hire": { className: "bg-emerald-800 text-white", icon: "M4 8.5 7 11.5 12.5 5" },

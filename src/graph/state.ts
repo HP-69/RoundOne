@@ -1,7 +1,7 @@
 import { Annotation } from "@langchain/langgraph";
 import type { TranscriptLine } from "@/lib/interviewLlm";
-import type { Domain, Evaluation, FinalReportData, Level, Topic } from "@/lib/schemas";
-import type { AnswerTelemetry } from "@/lib/telemetry";
+import type { Domain, Evaluation, FinalReportData, Level, Topic } from "@/features/interview/schemas";
+import type { AnswerTelemetry } from "@/features/interview/domain/telemetry";
 
 export type CandidateAnswer = { content: string; telemetry: AnswerTelemetry };
 

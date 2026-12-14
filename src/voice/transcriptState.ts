@@ -1,4 +1,4 @@
-import type { SpeechTiming } from "@/lib/schemas";
+import type { SpeechTiming } from "@/features/interview/schemas";
 
 /** The parts of a Deepgram `Results` message this app uses. */
 export type SttResult = {

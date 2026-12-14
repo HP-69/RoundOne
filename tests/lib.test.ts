@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { locateQuote } from "@/lib/evidence";
+import { locateQuote } from "@/features/interview/domain/evidence";
 import { toSpeakable } from "@/lib/llm";
-import { bandForScore, decideNextAction, reconcileBand } from "@/lib/scoring";
-import { aggregateSpeech, countFillerWords, countWords, wordsPerMinute } from "@/lib/telemetry";
+import { bandForScore, decideNextAction, reconcileBand } from "@/features/interview/domain/scoring";
+import { aggregateSpeech, countFillerWords, countWords, wordsPerMinute } from "@/features/interview/domain/telemetry";
 import { answer } from "./fixtures";
 
 describe("filler words", () => {

@@ -1,7 +1,7 @@
 import type { InterviewLlm } from "@/lib/interviewLlm";
-import { bandForScore, COMPETENCIES, competencyAverages, overallScore } from "@/lib/scoring";
-import { DOMAINS, SCRIPTED_EVALUATOR, type Domain, type Topic } from "@/lib/schemas";
-import { countFillerWords, tokenize } from "@/lib/telemetry";
+import { bandForScore, COMPETENCIES, competencyAverages, overallScore } from "@/features/interview/domain/scoring";
+import { DOMAINS, SCRIPTED_EVALUATOR, type Domain, type Topic } from "@/features/interview/schemas";
+import { countFillerWords, tokenize } from "@/features/interview/domain/telemetry";
 
 /**
  * Offline stand-in for Gemini, used by tests and by LLM_PROVIDER=scripted.

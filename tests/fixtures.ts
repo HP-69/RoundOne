@@ -1,7 +1,7 @@
 import type { InterviewLlm } from "@/lib/interviewLlm";
 import type { CandidateAnswer } from "@/graph/state";
-import type { ReportSynthesis, Rubric } from "@/lib/schemas";
-import { countFillerWords, countWords } from "@/lib/telemetry";
+import type { ReportSynthesis, Rubric } from "@/features/interview/schemas";
+import { countFillerWords, countWords } from "@/features/interview/domain/telemetry";
 
 export const TOPICS = ["A", "B", "C", "D", "E"].map((title) => ({ title, focus: `focus ${title}` }));
 
