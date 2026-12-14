@@ -3,7 +3,7 @@ import { Brand, DemoNotice } from "@/components/Brand";
 import { SetupForm } from "@/components/SetupForm";
 import { VerdictBadge } from "@/components/VerdictBadge";
 import { llmProvider } from "@/server/config/env";
-import { listRecentSessions, type SessionSummary } from "@/lib/interviewService";
+import { listRecentSessions, type SessionSummary } from "@/features/interview/server/service";
 import { DOMAINS, LEVELS } from "@/features/interview/schemas";
 
 export const dynamic = "force-dynamic";

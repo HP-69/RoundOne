@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { InterviewRoom } from "@/components/InterviewRoom";
 import { deepgramConfigured } from "@/server/config/env";
-import { getSession } from "@/lib/interviewService";
+import { getSession } from "@/features/interview/server/service";
 
 export const metadata: Metadata = { title: "Interview" };
 
