@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
-import { runInterviewGraph } from "@/graph/interviewGraph";
-import type { CandidateAnswer, InterviewStateType } from "@/graph/state";
+import { runInterviewGraph } from "@/features/interview/graph/interviewGraph";
+import type { CandidateAnswer, InterviewStateType } from "@/features/interview/graph/state";
 import { db } from "@/server/db/client";
 import { ApiError } from "@/server/http/respond";
 import type { InterviewLlm } from "@/lib/interviewLlm";

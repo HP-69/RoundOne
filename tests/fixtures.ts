@@ -1,5 +1,5 @@
 import type { InterviewLlm } from "@/lib/interviewLlm";
-import type { CandidateAnswer } from "@/graph/state";
+import type { CandidateAnswer } from "@/features/interview/graph/state";
 import type { ReportSynthesis, Rubric } from "@/features/interview/schemas";
 import { countFillerWords, countWords } from "@/features/interview/domain/telemetry";
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { RECURSION_LIMIT, runInterviewGraph } from "@/graph/interviewGraph";
+import { RECURSION_LIMIT, runInterviewGraph } from "@/features/interview/graph/interviewGraph";
 import { answer, fakeLlm, rubric } from "./fixtures";
 
 const context = { domain: "backend", level: "mid" } as const;

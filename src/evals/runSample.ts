@@ -1,5 +1,5 @@
-import { runInterviewGraph } from "@/graph/interviewGraph";
-import type { InterviewStateType } from "@/graph/state";
+import { runInterviewGraph } from "@/features/interview/graph/interviewGraph";
+import type { InterviewStateType } from "@/features/interview/graph/state";
 import type { InterviewLlm } from "@/lib/interviewLlm";
 import { evaluationSchema, finalReportSchema, MAX_FOLLOW_UPS } from "@/features/interview/schemas";
 import { createScriptedLlm } from "@/lib/scriptedLlm";
