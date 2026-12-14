@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { locateQuote } from "@/features/interview/domain/evidence";
-import { toSpeakable } from "@/lib/llm";
+import { toSpeakable } from "@/features/interview/llm/gemini";
 import { bandForScore, decideNextAction, reconcileBand } from "@/features/interview/domain/scoring";
 import { aggregateSpeech, countFillerWords, countWords, wordsPerMinute } from "@/features/interview/domain/telemetry";
 import { answer } from "./fixtures";

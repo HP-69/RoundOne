@@ -1,5 +1,5 @@
 import { END, START, StateGraph } from "@langchain/langgraph";
-import type { InterviewLlm } from "@/lib/interviewLlm";
+import type { InterviewLlm } from "@/features/interview/llm/port";
 import { MAX_FOLLOW_UPS, MAX_TOPICS } from "@/features/interview/schemas";
 import { createNodes } from "@/features/interview/graph/nodes";
 import { InterviewState, type InterviewStateType } from "@/features/interview/graph/state";

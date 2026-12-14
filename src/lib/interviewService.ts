@@ -4,8 +4,8 @@ import { runInterviewGraph } from "@/features/interview/graph/interviewGraph";
 import type { CandidateAnswer, InterviewStateType } from "@/features/interview/graph/state";
 import { db } from "@/server/db/client";
 import { ApiError } from "@/server/http/respond";
-import type { InterviewLlm } from "@/lib/interviewLlm";
-import { getLlm } from "@/lib/llm";
+import type { InterviewLlm } from "@/features/interview/llm/port";
+import { getLlm } from "@/features/interview/llm/gemini";
 import {
   domainSchema,
   evaluationSchema,
