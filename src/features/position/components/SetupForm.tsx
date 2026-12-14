@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { startInterview } from "@/lib/api";
+import { startInterview } from "@/features/interview/client";
 import { DOMAINS, LEVELS, MAX_CONTEXT_CHARS, type Domain, type Level } from "@/features/interview/schemas";
 
 const optionClass =
