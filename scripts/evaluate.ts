@@ -1,8 +1,8 @@
 import "dotenv/config";
 import { runSample, type SampleResult } from "@/evals/runSample";
 import { SAMPLES } from "@/evals/samples";
-import { getLlm } from "@/lib/llm";
-import { createScriptedLlm } from "@/lib/scriptedLlm";
+import { getLlm } from "@/features/interview/llm/gemini";
+import { createScriptedLlm } from "@/features/interview/llm/scripted";
 
 const live = process.argv.includes("--live");
 if (live) process.env.LLM_PROVIDER = "gemini";

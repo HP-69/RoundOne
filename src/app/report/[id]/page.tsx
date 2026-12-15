@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { CompetencyRadar, TurnBars } from "@/components/AnalyticsCharts";
-import { Brand } from "@/components/Brand";
-import { TurnBreakdown, type Turn } from "@/components/TurnBreakdown";
-import { VerdictBadge } from "@/components/VerdictBadge";
-import { getSession } from "@/lib/interviewService";
-import { DOMAINS, LEVELS, SCRIPTED_EVALUATOR, type SessionView } from "@/lib/schemas";
-import { competencyAverages, turnAverage } from "@/lib/scoring";
+import { CompetencyRadar, TurnBars } from "@/features/report/components/AnalyticsCharts";
+import { Brand } from "@/shared/ui/Brand";
+import { TurnBreakdown, type Turn } from "@/features/report/components/TurnBreakdown";
+import { VerdictBadge } from "@/features/report/components/VerdictBadge";
+import { getSession } from "@/features/interview/server/service";
+import { DOMAINS, LEVELS, SCRIPTED_EVALUATOR, type SessionView } from "@/features/interview/schemas";
+import { competencyAverages, turnAverage } from "@/features/interview/domain/scoring";
 
 export const metadata: Metadata = { title: "Report" };
 
