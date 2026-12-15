@@ -1,6 +1,7 @@
-import { ApiError as GeminiApiError } from "@google/genai";
 import { z } from "zod";
 import { ConfigError } from "@/server/config/env";
+import { ModelError, type ModelErrorKind } from "@/server/llm/types";
+import { log } from "@/server/observability/logger";
 
 export class ApiError extends Error {
   constructor(readonly status: number, message: string) {
@@ -14,19 +15,22 @@ export async function respond(handler: () => Promise<unknown>): Promise<Response
     return Response.json(await handler());
   } catch (error) {
     const { status, message } = describeError(error);
-    if (status >= 500) console.error(error);
+    if (status >= 500) log.error("request.failed", { status, error });
     return Response.json({ error: message }, { status });
   }
 }
 
+const MODEL_FAILURES: Record<ModelErrorKind, { status: number; message: string }> = {
+  rate_limited: { status: 503, message: "The free AI quota is used up for the moment. Wait a minute, then try again." },
+  rejected: { status: 502, message: "The AI provider rejected the request. Check the API keys and model names in .env." },
+  unavailable: { status: 502, message: "The AI provider isn't responding. Try again in a moment." },
+  bad_output: { status: 502, message: "The AI gave an unusable reply. Try again." },
+};
+
 function describeError(error: unknown): { status: number; message: string } {
   if (error instanceof ApiError) return { status: error.status, message: error.message };
   if (error instanceof ConfigError) return { status: 503, message: error.message };
-  if (error instanceof GeminiApiError) {
-    if (error.status === 429) return { status: 503, message: "Gemini's rate limit was reached. Wait a minute, then try again." };
-    if ([400, 401, 403].includes(error.status)) return { status: 502, message: "Gemini rejected the request. Check GEMINI_API_KEY and GEMINI_MODEL." };
-    return { status: 502, message: "Gemini is not responding properly. Try again in a moment." };
-  }
+  if (error instanceof ModelError) return MODEL_FAILURES[error.kind];
   return { status: 500, message: "Something went wrong on the server. Your progress is saved, so you can try again." };
 }
 
