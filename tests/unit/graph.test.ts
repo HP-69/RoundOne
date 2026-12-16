@@ -67,7 +67,7 @@ describe("interview graph", () => {
 
   it("keeps quotes the candidate said and drops ones they did not", async () => {
     const quotes = ["we STORE it, under a key", "I invented Postgres"];
-    const { llm } = fakeLlm([], { evaluate: async () => rubric(4, { evidenceQuote: quotes.shift()! }) });
+    const { llm } = fakeLlm([], { evaluate: async () => ({ rubric: rubric(4, { evidenceQuote: quotes.shift()! }), model: "fake" }) });
     const said = "Well, we store it under a key.";
     const state = await runInterviewGraph(llm, { ...context, pendingAnswers: [answer(said), answer(said)] });
     expect(state.evaluations.map((e) => e.evidenceQuote)).toEqual(["we store it under a key", ""]);

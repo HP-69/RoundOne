@@ -76,6 +76,7 @@ model Message {
   fillerWordCount   Int         @default(0)
   /// End of AI speech to first candidate word. Null for typed answers.
   responseLatencyMs Int?
+  skipped           Boolean     @default(false)
   createdAt         DateTime    @default(now())
 
   session    InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
@@ -98,6 +99,10 @@ model TurnEvaluation {
   /// Verbatim span of the answer, or empty when the evaluator had nothing to cite.
   evidenceQuote  String
   feedback       String
+  /// What a strong answer would have covered.
+  strongerAnswer String     @default("")
+  /// The model that scored this answer; failover can change it mid-interview.
+  evaluatedBy    String     @default("")
   nextAction     NextAction
   createdAt      DateTime   @default(now())
 

@@ -87,6 +87,8 @@ function toView(row: SessionRow): SessionView {
       tradeoffsScore: e.tradeoffsScore,
       evidenceQuote: e.evidenceQuote,
       feedback: e.feedback,
+      strongerAnswer: e.strongerAnswer,
+      evaluatedBy: e.evaluatedBy,
       nextAction: e.nextAction,
     })),
     report: row.report && {
