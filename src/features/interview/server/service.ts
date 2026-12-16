@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { levelSchema, roleProfileSchema, roundSchema, type Position } from "@/features/position/schemas";
 import type { Prisma } from "@/generated/prisma/client";
 import { runInterviewGraph } from "@/features/interview/graph/interviewGraph";
 import type { CandidateAnswer, InterviewStateType } from "@/features/interview/graph/state";
@@ -7,14 +8,11 @@ import { ApiError } from "@/server/http/respond";
 import type { InterviewLlm } from "@/features/interview/llm/port";
 import { getInterviewer } from "@/features/interview/llm";
 import {
-  domainSchema,
   evaluationSchema,
-  levelSchema,
-  MAX_TOPICS,
   topicSchema,
   type FinalReportData,
   type SessionView,
-  type StartRequest,
+  type StartInput,
   type TurnRequest,
   type VerdictBand,
 } from "@/features/interview/schemas";
@@ -44,11 +42,24 @@ const BAND_FROM_DB = {
 
 const stringList = z.array(z.string());
 
+function toPosition(row: SessionRow): Position {
+  return {
+    title: row.positionTitle,
+    company: row.company,
+    level: levelSchema.parse(row.level),
+    round: roundSchema.parse(row.round),
+    jobDescription: row.jobDescription,
+    resume: row.resumeContext,
+  };
+}
+
 function toView(row: SessionRow): SessionView {
+  // The posting and resume stay on the server; the browser never needs them back.
+  const { title, company, level, round } = toPosition(row);
   return {
     id: row.id,
-    domain: domainSchema.parse(row.domain),
-    level: levelSchema.parse(row.level),
+    position: { title, company, level, round },
+    roleProfile: roleProfileSchema.parse(row.roleProfile),
     evaluator: row.evaluator,
     status: row.status,
     topics: z.array(topicSchema).parse(row.topics),
@@ -69,6 +80,7 @@ function toView(row: SessionRow): SessionView {
       id: e.id,
       messageId: e.messageId,
       topic: e.topic,
+      skill: e.skill,
       depthScore: e.depthScore,
       accuracyScore: e.accuracyScore,
       clarityScore: e.clarityScore,
@@ -97,8 +109,7 @@ export async function getSession(id: string): Promise<SessionView | null> {
 
 export type SessionSummary = {
   id: string;
-  domain: SessionView["domain"];
-  level: SessionView["level"];
+  position: SessionView["position"];
   createdAt: string;
   status: SessionView["status"];
   overallScore: number | null;
@@ -113,8 +124,12 @@ export async function listRecentSessions(limit = 6): Promise<SessionSummary[]> {
   });
   return rows.map((row) => ({
     id: row.id,
-    domain: domainSchema.parse(row.domain),
-    level: levelSchema.parse(row.level),
+    position: {
+      title: row.positionTitle,
+      company: row.company,
+      level: levelSchema.parse(row.level),
+      round: roundSchema.parse(row.round),
+    },
     createdAt: row.createdAt.toISOString(),
     status: row.status,
     overallScore: row.report?.overallScore ?? null,
@@ -122,16 +137,24 @@ export async function listRecentSessions(limit = 6): Promise<SessionSummary[]> {
   }));
 }
 
-export async function startInterview(request: StartRequest, llm: InterviewLlm = getInterviewer()): Promise<SessionView> {
-  const context = { domain: request.domain, level: request.level, resumeContext: request.resumeContext || null };
-  const state = await runInterviewGraph(llm, context);
+export async function startInterview(input: StartInput, llm: InterviewLlm = getInterviewer()): Promise<SessionView> {
+  const { topicCount, ...position } = input;
+  const state = await runInterviewGraph(llm, { position, topicCount });
+  const profile = state.profile!;
   const row = await db().interviewSession.create({
     data: {
-      ...context,
+      positionTitle: position.title,
+      company: position.company,
+      domain: profile.family,
+      level: position.level,
+      round: position.round,
+      jobDescription: position.jobDescription,
+      resumeContext: position.resume,
+      roleProfile: profile,
       evaluator: llm.name,
       topics: state.topics,
       currentTopic: state.topics[0].title,
-      maxTopics: MAX_TOPICS,
+      maxTopics: topicCount,
       messages: { create: { role: "AI", sequence: 0, ...aiMessage(state) } },
     },
     include: sessionInclude,
@@ -168,9 +191,9 @@ export async function takeTurn(request: TurnRequest, llm: InterviewLlm = getInte
 
   const view = toView(row);
   const state = await runInterviewGraph(llm, {
-    domain: view.domain,
-    level: view.level,
-    resumeContext: row.resumeContext,
+    position: toPosition(row),
+    profile: view.roleProfile,
+    topicCount: row.maxTopics,
     topics: view.topics,
     topicIndex: row.topicIndex,
     followUpCount: row.followUpCount,

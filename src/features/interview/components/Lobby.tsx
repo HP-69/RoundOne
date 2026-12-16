@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { DOMAINS, LEVELS, type SessionView } from "@/features/interview/schemas";
+import type { SessionView } from "@/features/interview/schemas";
+import { Scorecard } from "@/features/position/components/Scorecard";
+import { roleName, roundName } from "@/features/position/format";
 
 export type AnswerMode = "voice" | "text";
 
@@ -21,10 +23,12 @@ export function Lobby({ session, voiceAvailable, onJoin }: Props) {
     "flex gap-3 rounded-xl border border-room-line p-4 has-checked:border-mint has-checked:bg-room-raised has-disabled:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-mint";
 
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-5 py-12">
+    <main className="min-h-0 flex-1 overflow-y-auto">
+      <div className="mx-auto grid w-full max-w-6xl items-start gap-12 px-5 py-10 sm:px-8 lg:grid-cols-[1fr_26rem] lg:py-16">
+      <div className="flex max-w-xl flex-col">
       <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">{resuming ? "Pick up where you left off" : "Ready when you are"}</h1>
       <p className="mt-4 text-lg text-room-muted">
-        {DOMAINS[session.domain].label}, {LEVELS[session.level].label}. {session.topics.length} topics, each with up to two follow-ups.
+        {roleName(session.position)}. {roundName(session.position)}, {session.topics.length} topics with up to two follow-ups each.
       </p>
 
       <fieldset className="mt-8 space-y-3">
@@ -57,6 +61,9 @@ export function Lobby({ session, voiceAvailable, onJoin }: Props) {
       <button onClick={() => onJoin(mode, readAloud)} className="mt-9 self-start rounded-xl bg-mint px-8 py-4 text-lg font-semibold text-room hover:opacity-90">
         {resuming ? "Resume interview" : "Begin"}
       </button>
+      </div>
+      <Scorecard profile={session.roleProfile} />
+      </div>
     </main>
   );
 }

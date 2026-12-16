@@ -3,6 +3,8 @@ import type { InterviewStateType } from "@/features/interview/graph/state";
 import type { InterviewLlm } from "@/features/interview/llm/port";
 import { evaluationSchema, finalReportSchema, MAX_FOLLOW_UPS } from "@/features/interview/schemas";
 import { createScriptedLlm } from "@/features/interview/llm/scripted";
+import { profileFromCatalog } from "@/features/position/domain/roleProfile";
+import { positionInputSchema } from "@/features/position/schemas";
 import { countFillerWords, countWords } from "@/features/interview/domain/telemetry";
 import type { Sample } from "@/evals/samples";
 
@@ -13,13 +15,15 @@ const SPEAKING_WPM = 140;
 
 /** Plays one sample the way the app does: one graph run per answer, state carried between runs. */
 export async function runSample(sample: Sample, llm: InterviewLlm): Promise<SampleResult> {
-  const { domain, level } = sample;
+  const position = positionInputSchema.parse(sample);
+  const profile = profileFromCatalog(position);
+  if (!profile) throw new Error(`${sample.title} is not in the catalog`);
   // Topics are pinned so that the written answers match the questions in live runs too.
-  const topics = await createScriptedLlm().planTopics({ domain, level, resumeContext: null });
-  const opening = await llm.askQuestion({ domain, level, resumeContext: null, mode: "opening", topic: topics[0], lastEvaluation: null, transcript: [] });
+  const topics = await createScriptedLlm().planTopics({ position, profile, topicCount: sample.answers.length });
+  const opening = await llm.askQuestion({ position, profile, mode: "opening", topic: topics[0], lastEvaluation: null, transcript: [] });
 
   let state: Partial<InterviewStateType> = {
-    domain, level, topics, topicIndex: 0, followUpCount: 0, transcript: [{ role: "AI", content: opening }],
+    profile, topics, topicCount: topics.length, topicIndex: 0, followUpCount: 0, transcript: [{ role: "AI", content: opening }],
   };
   const problems: string[] = [];
   const maxTurns = topics.length * (MAX_FOLLOW_UPS + 1);
@@ -31,6 +35,7 @@ export async function runSample(sample: Sample, llm: InterviewLlm): Promise<Samp
     const wordCount = countWords(content);
     const next = await runInterviewGraph(llm, {
       ...state,
+      position,
       pendingAnswers: [{
         content,
         telemetry: {

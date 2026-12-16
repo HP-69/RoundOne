@@ -3,7 +3,6 @@ import type { InterviewLlm } from "@/features/interview/llm/port";
 import {
   evaluationSchema,
   finalReportSchema,
-  MAX_TOPICS,
   questionSchema,
   reportSynthesisSchema,
   rubricSchema,
@@ -11,15 +10,32 @@ import {
 } from "@/features/interview/schemas";
 import { decideNextAction, overallScore, reconcileBand } from "@/features/interview/domain/scoring";
 import { aggregateSpeech } from "@/features/interview/domain/telemetry";
+import { alignTopics, profileFromCatalog, verifyProfile } from "@/features/position/domain/roleProfile";
+import { roleProfileSchema } from "@/features/position/schemas";
 import type { InterviewStateType } from "@/features/interview/graph/state";
 
 type Update = Partial<InterviewStateType>;
 
+/** The job being interviewed for, which every node after roleAnalyst relies on. */
+function job({ position, profile }: InterviewStateType) {
+  if (!profile) throw new Error("Role profile is missing: roleAnalyst has not run");
+  return { position, profile };
+}
+
 export function createNodes(llm: InterviewLlm) {
   return {
+    async roleAnalyst({ position }: InterviewStateType): Promise<Update> {
+      const known = profileFromCatalog(position);
+      if (known) return { profile: known };
+      const profile = roleProfileSchema.parse(await llm.analyseRole(position));
+      return { profile: verifyProfile(profile, position) };
+    },
+
     async contextLoader(state: InterviewStateType): Promise<Update> {
-      const { topics } = topicPlanSchema.parse({ topics: (await llm.planTopics(state)).slice(0, MAX_TOPICS) });
-      return { topics, topicIndex: 0, followUpCount: 0 };
+      const { topicCount } = state;
+      const planned = await llm.planTopics({ ...job(state), topicCount });
+      const { topics } = topicPlanSchema(topicCount).parse({ topics: planned });
+      return { topics: alignTopics(job(state).profile, topics), topicIndex: 0, followUpCount: 0 };
     },
 
     async rubricEvaluator(state: InterviewStateType): Promise<Update> {
@@ -27,12 +43,13 @@ export function createNodes(llm: InterviewLlm) {
       const topic = state.topics[state.topicIndex];
       const question = state.transcript.findLast((line) => line.role === "AI")?.content ?? "";
 
-      const rubric = rubricSchema.parse(await llm.evaluate({ ...state, topic, question, answer: answer.content }));
+      const rubric = rubricSchema.parse(await llm.evaluate({ ...job(state), topic, question, answer: answer.content }));
       const evaluation = evaluationSchema.parse({
         ...rubric,
         // A quote the candidate never said is dropped, not shown.
         evidenceQuote: locateQuote(answer.content, rubric.evidenceQuote)?.text ?? "",
         topic: topic.title,
+        skill: topic.skill,
         nextAction: decideNextAction({
           depthScore: rubric.depthScore,
           followUpCount: state.followUpCount,
@@ -51,19 +68,25 @@ export function createNodes(llm: InterviewLlm) {
     async interviewerNode(state: InterviewStateType): Promise<Update> {
       const lastEvaluation = state.evaluations.at(-1) ?? null;
       const mode = lastEvaluation ? (lastEvaluation.nextAction === "follow_up" ? "follow_up" : "next_topic") : "opening";
-      const position = {
+      const next = {
         topicIndex: mode === "next_topic" ? state.topicIndex + 1 : state.topicIndex,
         followUpCount: mode === "follow_up" ? state.followUpCount + 1 : 0,
       };
       const { question } = questionSchema.parse({
-        question: await llm.askQuestion({ ...state, mode, lastEvaluation, topic: state.topics[position.topicIndex] }),
+        question: await llm.askQuestion({
+          ...job(state),
+          mode,
+          lastEvaluation,
+          topic: state.topics[next.topicIndex],
+          transcript: state.transcript,
+        }),
       });
-      return { ...position, transcript: [{ role: "AI", content: question }] };
+      return { ...next, transcript: [{ role: "AI", content: question }] };
     },
 
     async reportGenerator(state: InterviewStateType): Promise<Update> {
       const score = overallScore(state.evaluations);
-      const synthesis = reportSynthesisSchema.parse(await llm.synthesizeReport({ ...state, overallScore: score }));
+      const synthesis = reportSynthesisSchema.parse(await llm.synthesizeReport({ ...state, ...job(state), overallScore: score }));
       return {
         report: finalReportSchema.parse({
           ...synthesis,

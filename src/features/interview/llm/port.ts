@@ -1,10 +1,13 @@
-import type { Domain, Evaluation, Level, ReportSynthesis, Rubric, Topic } from "@/features/interview/schemas";
+import type { Evaluation, ReportSynthesis, Rubric, Topic } from "@/features/interview/schemas";
+import type { Position, RoleProfile } from "@/features/position/schemas";
 
 export type TranscriptLine = { role: "AI" | "CANDIDATE"; content: string };
 
-export type InterviewContext = { domain: Domain; level: Level; resumeContext: string | null };
+type JobContext = { position: Position; profile: RoleProfile };
 
-export type QuestionInput = InterviewContext & {
+export type PlanInput = JobContext & { topicCount: number };
+
+export type QuestionInput = JobContext & {
   mode: "opening" | "follow_up" | "next_topic";
   topic: Topic;
   /** The evaluation that triggered this question; absent for the opening. */
@@ -12,19 +15,20 @@ export type QuestionInput = InterviewContext & {
   transcript: TranscriptLine[];
 };
 
-export type EvaluateInput = InterviewContext & { topic: Topic; question: string; answer: string };
+export type EvaluateInput = JobContext & { topic: Topic; question: string; answer: string };
 
-export type ReportInput = InterviewContext & {
+export type ReportInput = JobContext & {
   overallScore: number;
   evaluations: Evaluation[];
   transcript: TranscriptLine[];
 };
 
-/** Everything the graph asks of a language model. Implemented by Gemini and by an offline script. */
+/** Everything the graph asks of a language model. Implemented by hosted models and by an offline script. */
 export interface InterviewLlm {
   /** Stored on the session, so reports always say what produced them. */
   readonly name: string;
-  planTopics(input: InterviewContext): Promise<Topic[]>;
+  analyseRole(position: Position): Promise<RoleProfile>;
+  planTopics(input: PlanInput): Promise<Topic[]>;
   evaluate(input: EvaluateInput): Promise<Rubric>;
   askQuestion(input: QuestionInput): Promise<string>;
   synthesizeReport(input: ReportInput): Promise<ReportSynthesis>;

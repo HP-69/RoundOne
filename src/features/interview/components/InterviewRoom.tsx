@@ -10,7 +10,8 @@ import { TranscriptPanel, type LiveTranscript } from "@/features/interview/compo
 import { VoiceRecorder } from "@/features/voice/components/VoiceRecorder";
 import { fetchSession, sendTurn } from "@/features/interview/client";
 import { RequestError } from "@/shared/lib/http";
-import { DOMAINS, LEVELS, type SessionView, type SpeechTiming, type TurnRequest } from "@/features/interview/schemas";
+import type { SessionView, SpeechTiming, TurnRequest } from "@/features/interview/schemas";
+import { roleName } from "@/features/position/format";
 import { BrowserSpeechOutput } from "@/features/voice/speechOutput";
 
 type Asked = { questionId: string; endedAt: number };
@@ -130,7 +131,7 @@ export function InterviewRoom({ initialSession, voiceAvailable }: { initialSessi
             <div className="max-w-3xl">
               <p className="mb-4 flex h-6 items-center gap-2.5 text-sm text-room-muted">
                 <span className={`size-2.5 rounded-full bg-mint ${speaking ? "animate-breathe" : "opacity-40"}`} />
-                {speaking ? "Interviewer is speaking" : `${DOMAINS[session.domain].label}, ${LEVELS[session.level].label}`}
+                {speaking ? "Interviewer is speaking" : roleName(session.position)}
               </p>
               <h1 aria-live="polite" className="font-display text-2xl leading-snug font-semibold sm:text-4xl sm:leading-tight">
                 {question.content}
