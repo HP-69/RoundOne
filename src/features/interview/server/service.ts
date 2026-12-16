@@ -4,7 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { runInterviewGraph } from "@/features/interview/graph/interviewGraph";
 import type { CandidateAnswer, InterviewStateType } from "@/features/interview/graph/state";
 import { db } from "@/server/db/client";
-import { ApiError } from "@/server/http/respond";
+import { ApiError } from "@/server/http/apiError";
 import type { InterviewLlm } from "@/features/interview/llm/port";
 import { getInterviewer } from "@/features/interview/llm";
 import {

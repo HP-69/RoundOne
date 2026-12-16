@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { mintStreamingToken } from "@/server/speech/deepgram";
-import { ApiError, parseBody, respond } from "@/server/http/respond";
+import { ApiError } from "@/server/http/apiError";
+import { parseBody, respond } from "@/server/http/respond";
 import { getSession } from "@/features/interview/server/service";
 
 const tokenRequestSchema = z.object({ sessionId: z.string().min(1) });
