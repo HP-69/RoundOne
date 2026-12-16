@@ -1,14 +1,14 @@
 import "dotenv/config";
 import { runSample, type SampleResult } from "@/evals/runSample";
 import { SAMPLES } from "@/evals/samples";
-import { getLlm } from "@/features/interview/llm/gemini";
+import { getInterviewer } from "@/features/interview/llm";
 import { createScriptedLlm } from "@/features/interview/llm/scripted";
 
 const live = process.argv.includes("--live");
-if (live) process.env.LLM_PROVIDER = "gemini";
+if (live) process.env.LLM_PROVIDERS = "gemini,groq";
 
 async function main() {
-  const llm = live ? getLlm() : createScriptedLlm();
+  const llm = live ? getInterviewer() : createScriptedLlm();
   console.log(`Running ${SAMPLES.length} sample interviews with ${llm.name}\n`);
 
   const settled = await Promise.allSettled(SAMPLES.map((sample) => runSample(sample, llm)));
