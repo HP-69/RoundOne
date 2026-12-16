@@ -39,7 +39,7 @@ Files under a `domain` folder are pure: no I/O, no framework imports.
   follow_up, next_topic or finish. Scores, WPM, filler counts and latency are also computed in TypeScript.
 - **All model access goes through `InterviewLlm`** (`features/interview/llm/port.ts`). `gemini.ts` is
   the real one, `scripted.ts` is the offline demo and test implementation. Never fall back from one to the other silently.
-- **Every model output is parsed with Zod**, and `evidenceQuote` must be found in the answer (`features/interview/domain/evidence.ts`)
+- **Every model output is parsed with Zod**, and `evidenceQuote` must be found in the answer (`shared/lib/evidence.ts`)
   or it is dropped.
 - **`DEEPGRAM_API_KEY` stays on the server.** The browser only gets a 30-second token from `/api/deepgram/token`.
 - Interviewer text is spoken aloud: no markdown.

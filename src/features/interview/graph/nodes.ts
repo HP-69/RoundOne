@@ -1,4 +1,4 @@
-import { locateQuote } from "@/features/interview/domain/evidence";
+import { locateQuote } from "@/shared/lib/evidence";
 import type { InterviewLlm } from "@/features/interview/llm/port";
 import {
   evaluationSchema,

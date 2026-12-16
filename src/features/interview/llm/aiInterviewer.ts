@@ -1,5 +1,5 @@
 import type { Generate } from "@/server/llm/generator";
-import { locateQuote } from "@/features/interview/domain/evidence";
+import { locateQuote } from "@/shared/lib/evidence";
 import type { InterviewContext, InterviewLlm, TranscriptLine } from "./port";
 import { DOMAINS, LEVELS, questionSchema, reportSynthesisSchema, rubricSchema, topicPlanSchema } from "@/features/interview/schemas";
 
