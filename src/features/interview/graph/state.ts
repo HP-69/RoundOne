@@ -1,6 +1,7 @@
 import { Annotation } from "@langchain/langgraph";
 import type { TranscriptLine } from "@/features/interview/llm/port";
-import type { Domain, Evaluation, FinalReportData, Level, Topic } from "@/features/interview/schemas";
+import type { Evaluation, FinalReportData, Topic } from "@/features/interview/schemas";
+import type { Position, RoleProfile } from "@/features/position/schemas";
 import type { AnswerTelemetry } from "@/features/interview/domain/telemetry";
 
 export type CandidateAnswer = { content: string; telemetry: AnswerTelemetry };
@@ -12,9 +13,10 @@ const append = <T>() => Annotation<T[]>({ reducer: (current, update) => current.
  * session row, runs until it needs the candidate again, and returns what changed.
  */
 export const InterviewState = Annotation.Root({
-  domain: Annotation<Domain>,
-  level: Annotation<Level>,
-  resumeContext: Annotation<string | null>,
+  position: Annotation<Position>,
+  /** What the job needs. Null until roleAnalyst has run. */
+  profile: Annotation<RoleProfile | null>,
+  topicCount: Annotation<number>,
 
   topics: Annotation<Topic[]>,
   topicIndex: Annotation<number>,

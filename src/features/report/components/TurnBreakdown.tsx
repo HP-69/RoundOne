@@ -1,4 +1,4 @@
-import { locateQuote } from "@/features/interview/domain/evidence";
+import { locateQuote } from "@/shared/lib/evidence";
 import type { EvaluationView, MessageView, NextAction } from "@/features/interview/schemas";
 import { COMPETENCIES } from "@/features/interview/domain/scoring";
 
