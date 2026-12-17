@@ -23,6 +23,7 @@ export function InterviewRoom({ initialSession, voiceAvailable }: { initialSessi
   const [mode, setMode] = useState<AnswerMode>("text");
   const [readAloud, setReadAloud] = useState(true);
   /** The last question that has finished being read out. */
+  const [replays, setReplays] = useState(0);
   const [asked, setAsked] = useState<Asked | null>(null);
   const [draft, setDraft] = useState("");
   const [live, setLive] = useState<LiveTranscript | null>(null);
@@ -49,7 +50,7 @@ export function InterviewRoom({ initialSession, voiceAvailable }: { initialSessi
       current = false;
       speaker.stop();
     };
-  }, [joined, question.id, question.content, speaker]);
+  }, [joined, question.id, question.content, speaker, replays]);
 
   async function submit(request: TurnRequest) {
     setSubmitting(request.action);
@@ -84,6 +85,12 @@ export function InterviewRoom({ initialSession, voiceAvailable }: { initialSessi
     setLive(null);
     setDraft((current) => current || heard);
     setNotice(reason ? `${reason} You can keep going by typing.${heard ? " What we heard so far is below." : ""}` : null);
+  }
+
+  function repeatQuestion() {
+    setAsked(null);
+    setLive(null);
+    setReplays((n) => n + 1);
   }
 
   function toggleReadAloud() {
@@ -136,6 +143,13 @@ export function InterviewRoom({ initialSession, voiceAvailable }: { initialSessi
               <h1 aria-live="polite" className="font-display text-2xl leading-snug font-semibold sm:text-4xl sm:leading-tight">
                 {question.content}
               </h1>
+              {submitting === null && !speaking && (
+                <div className="mt-5 flex gap-2">
+                  {/* Hidden once they have started speaking: repeating restarts the recording. */}
+                  {readAloud && !live && <QuietButton onClick={repeatQuestion}>Repeat question</QuietButton>}
+                  <QuietButton onClick={() => submit({ action: "skip", sessionId: session.id, questionId: question.id })}>Skip question</QuietButton>
+                </div>
+              )}
             </div>
 
             <div className="mt-auto w-full max-w-3xl">
@@ -173,8 +187,8 @@ export function InterviewRoom({ initialSession, voiceAvailable }: { initialSessi
                 <button onClick={() => speaker.stop()} className="rounded-xl border border-room-line px-6 py-3.5 font-semibold hover:bg-room-raised">
                   Skip to answering
                 </button>
-              ) : failed?.request.action === "answer" ? null : submitting === "end" ? (
-                <p role="status" className="text-room-muted">Writing your report…</p>
+              ) : failed?.request.action === "answer" ? null : submitting === "end" || submitting === "skip" ? (
+                <p role="status" className="text-room-muted">{submitting === "end" ? "Writing your report…" : "Moving on…"}</p>
               ) : (
                 <VoiceRecorder
                   key={question.id}
@@ -197,5 +211,13 @@ export function InterviewRoom({ initialSession, voiceAvailable }: { initialSessi
         </main>
       )}
     </div>
+  );
+}
+
+function QuietButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button onClick={onClick} className="rounded-lg border border-room-line px-3.5 py-2 text-sm font-semibold text-room-muted transition-colors hover:bg-room-raised hover:text-room-text">
+      {children}
+    </button>
   );
 }
