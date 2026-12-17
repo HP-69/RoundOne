@@ -25,7 +25,7 @@ export const PROFILE: RoleProfile = {
 export const SYNTHESIS: ReportSynthesis = { verdictBand: "Hire", strengths: ["s"], weakAreas: ["w"], nextSteps: ["n"] };
 
 export function rubric(depthScore: number, overrides: Partial<Rubric> = {}): Rubric {
-  return { depthScore, accuracyScore: 3, clarityScore: 3, tradeoffsScore: 3, evidenceQuote: "", feedback: "ok", ...overrides };
+  return { depthScore, accuracyScore: 3, clarityScore: 3, tradeoffsScore: 3, evidenceQuote: "", feedback: "ok", strongerAnswer: "better", ...overrides };
 }
 
 /** LLM that replays depth scores in order and records every question it was asked for. */
@@ -36,7 +36,7 @@ export function fakeLlm(depths: number[], overrides: Partial<InterviewLlm> = {})
     name: "fake",
     analyseRole: async () => PROFILE,
     planTopics: async () => TOPICS,
-    evaluate: async () => rubric(depths[turn++]),
+    evaluate: async () => ({ rubric: rubric(depths[turn++]), model: "fake" }),
     askQuestion: async ({ mode, topic }) => {
       asked.push({ mode, topic: topic.title });
       return `${mode} ${topic.title}?`;

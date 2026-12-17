@@ -67,7 +67,7 @@ describe("interview graph", () => {
 
   it("keeps quotes the candidate said and drops ones they did not", async () => {
     const quotes = ["we STORE it, under a key", "I invented Postgres"];
-    const { llm } = fakeLlm([], { evaluate: async () => rubric(4, { evidenceQuote: quotes.shift()! }) });
+    const { llm } = fakeLlm([], { evaluate: async () => ({ rubric: rubric(4, { evidenceQuote: quotes.shift()! }), model: "fake" }) });
     const said = "Well, we store it under a key.";
     const state = await runInterviewGraph(llm, { ...context, pendingAnswers: [answer(said), answer(said)] });
     expect(state.evaluations.map((e) => e.evidenceQuote)).toEqual(["we store it under a key", ""]);
@@ -85,6 +85,15 @@ describe("interview graph", () => {
     const analyseRole = vi.fn(async () => PROFILE);
     await runInterviewGraph(fakeLlm([], { analyseRole }).llm, context);
     expect(analyseRole).not.toHaveBeenCalled();
+  });
+
+  it("scores a skipped question without a model call and never follows up on it", async () => {
+    const evaluate = vi.fn();
+    const { llm, asked } = fakeLlm([], { evaluate });
+    const state = await runInterviewGraph(llm, { ...context, pendingAnswers: [{ ...answer("(Skipped)"), skipped: true }] });
+    expect(evaluate).not.toHaveBeenCalled();
+    expect(asked.at(-1)).toEqual({ mode: "next_topic", topic: "B" });
+    expect(state.evaluations[0]).toMatchObject({ depthScore: 1, evidenceQuote: "", nextAction: "next_topic" });
   });
 
   it("rejects rubric output outside the schema", async () => {

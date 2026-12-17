@@ -96,6 +96,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
             <span className="marker">Highlighted text</span> is the passage the depth score rests on.
           </p>
           <TurnBreakdown turns={turns} />
+          <p className="mt-6 text-sm text-muted">Scored by {[...new Set(session.evaluations.map((e) => e.evaluatedBy))].join(" and ")}.</p>
         </section>
       </main>
     </div>

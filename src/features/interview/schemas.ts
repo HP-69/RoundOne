@@ -41,6 +41,7 @@ export const rubricSchema = z.object({
     .max(600)
     .describe("Exact contiguous span copied verbatim from the answer, or an empty string if nothing is worth citing"),
   feedback: z.string().trim().min(1).max(900).describe("Two or three sentences of coaching addressed to the candidate as 'you'"),
+  strongerAnswer: z.string().trim().min(1).max(900).describe("Two or three sentences on what a strong answer for this job would have covered"),
 });
 export type Rubric = z.infer<typeof rubricSchema>;
 
@@ -50,6 +51,7 @@ export type NextAction = z.infer<typeof nextActionSchema>;
 export const evaluationSchema = rubricSchema.extend({
   topic: z.string(),
   skill: z.string(),
+  evaluatedBy: z.string(),
   nextAction: nextActionSchema,
 });
 export type Evaluation = z.infer<typeof evaluationSchema>;
@@ -109,6 +111,7 @@ export const turnRequestSchema = z.discriminatedUnion("action", [
     answer: z.string().trim().min(1, "Answer is empty").max(MAX_ANSWER_CHARS),
     speech: speechTimingSchema.optional(),
   }),
+  z.object({ action: z.literal("skip"), sessionId: z.string().min(1), questionId: z.string().min(1) }),
   z.object({ action: z.literal("end"), sessionId: z.string().min(1) }),
 ]);
 export type TurnRequest = z.infer<typeof turnRequestSchema>;
@@ -123,6 +126,7 @@ export type MessageView = {
   wordCount: number;
   fillerWordCount: number;
   responseLatencyMs: number | null;
+  skipped: boolean;
 };
 
 export type EvaluationView = Evaluation & { id: string; messageId: string };
