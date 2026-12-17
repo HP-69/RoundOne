@@ -4,7 +4,7 @@ import type { Evaluation, FinalReportData, Topic } from "@/features/interview/sc
 import type { Position, RoleProfile } from "@/features/position/schemas";
 import type { AnswerTelemetry } from "@/features/interview/domain/telemetry";
 
-export type CandidateAnswer = { content: string; telemetry: AnswerTelemetry };
+export type CandidateAnswer = { content: string; telemetry: AnswerTelemetry; skipped?: boolean };
 
 const append = <T>() => Annotation<T[]>({ reducer: (current, update) => current.concat(update), default: () => [] });
 

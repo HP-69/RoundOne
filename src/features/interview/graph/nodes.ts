@@ -7,6 +7,8 @@ import {
   reportSynthesisSchema,
   rubricSchema,
   topicPlanSchema,
+  type Rubric,
+  type Topic,
 } from "@/features/interview/schemas";
 import { decideNextAction, overallScore, reconcileBand } from "@/features/interview/domain/scoring";
 import { aggregateSpeech } from "@/features/interview/domain/telemetry";
@@ -20,6 +22,19 @@ type Update = Partial<InterviewStateType>;
 function job({ position, profile }: InterviewStateType) {
   if (!profile) throw new Error("Role profile is missing: roleAnalyst has not run");
   return { position, profile };
+}
+
+/** A skipped question scores the minimum without spending a model call on it. */
+function skippedEvaluation(topic: Topic): { rubric: Rubric; model: string } {
+  return {
+    model: "rule: skipped",
+    rubric: {
+      depthScore: 1, accuracyScore: 1, clarityScore: 1, tradeoffsScore: 1,
+      evidenceQuote: "",
+      feedback: "You skipped this question. In a real interview, say what you do know and reason from there.",
+      strongerAnswer: topic.focus,
+    },
+  };
 }
 
 export function createNodes(llm: InterviewLlm) {
@@ -43,7 +58,9 @@ export function createNodes(llm: InterviewLlm) {
       const topic = state.topics[state.topicIndex];
       const question = state.transcript.findLast((line) => line.role === "AI")?.content ?? "";
 
-      const scored = await llm.evaluate({ ...job(state), topic, question, answer: answer.content });
+      const scored = answer.skipped
+        ? skippedEvaluation(topic)
+        : await llm.evaluate({ ...job(state), topic, question, answer: answer.content });
       const rubric = rubricSchema.parse(scored.rubric);
       const evaluation = evaluationSchema.parse({
         ...rubric,
@@ -57,6 +74,7 @@ export function createNodes(llm: InterviewLlm) {
           followUpCount: state.followUpCount,
           topicIndex: state.topicIndex,
           topicCount: state.topics.length,
+          skipped: answer.skipped,
         }),
       });
       return {

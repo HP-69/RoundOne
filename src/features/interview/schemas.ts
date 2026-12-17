@@ -111,6 +111,7 @@ export const turnRequestSchema = z.discriminatedUnion("action", [
     answer: z.string().trim().min(1, "Answer is empty").max(MAX_ANSWER_CHARS),
     speech: speechTimingSchema.optional(),
   }),
+  z.object({ action: z.literal("skip"), sessionId: z.string().min(1), questionId: z.string().min(1) }),
   z.object({ action: z.literal("end"), sessionId: z.string().min(1) }),
 ]);
 export type TurnRequest = z.infer<typeof turnRequestSchema>;
@@ -125,6 +126,7 @@ export type MessageView = {
   wordCount: number;
   fillerWordCount: number;
   responseLatencyMs: number | null;
+  skipped: boolean;
 };
 
 export type EvaluationView = Evaluation & { id: string; messageId: string };

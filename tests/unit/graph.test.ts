@@ -87,6 +87,15 @@ describe("interview graph", () => {
     expect(analyseRole).not.toHaveBeenCalled();
   });
 
+  it("scores a skipped question without a model call and never follows up on it", async () => {
+    const evaluate = vi.fn();
+    const { llm, asked } = fakeLlm([], { evaluate });
+    const state = await runInterviewGraph(llm, { ...context, pendingAnswers: [{ ...answer("(Skipped)"), skipped: true }] });
+    expect(evaluate).not.toHaveBeenCalled();
+    expect(asked.at(-1)).toEqual({ mode: "next_topic", topic: "B" });
+    expect(state.evaluations[0]).toMatchObject({ depthScore: 1, evidenceQuote: "", nextAction: "next_topic" });
+  });
+
   it("rejects rubric output outside the schema", async () => {
     const { llm } = fakeLlm([7]);
     await expect(runInterviewGraph(llm, { ...context, pendingAnswers: answers(1) })).rejects.toThrow();
