@@ -4,10 +4,11 @@ import { ConfigError } from "@/server/config/env";
 import { ModelError, type ModelErrorKind } from "@/server/llm/types";
 import { log } from "@/server/observability/logger";
 
-/** Runs a route handler and turns every failure into `{ error }` JSON with a useful status. */
+/** Runs a route handler and sends its result as JSON, turning every failure into `{ error }` JSON with a useful status. */
 export async function respond(handler: () => Promise<unknown>): Promise<Response> {
   try {
-    return Response.json(await handler());
+    const result = await handler();
+    return result instanceof Response ? result : Response.json(result);
   } catch (error) {
     const { status, message } = describeError(error);
     const headers = error instanceof ApiError ? error.headers : undefined;

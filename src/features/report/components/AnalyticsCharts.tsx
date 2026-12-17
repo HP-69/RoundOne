@@ -4,14 +4,15 @@ import {
   Bar, BarChart, CartesianGrid, LabelList, PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
-import { COMPETENCIES, type CompetencyKey } from "@/features/interview/domain/scoring";
+import type { Round } from "@/features/position/catalog";
+import { competenciesFor, type CompetencyKey } from "@/features/interview/domain/scoring";
 
 const PINE = "#0c5a4b";
 const GRID = "#d8e0dc";
 const MUTED = "#52625c";
 
-export function CompetencyRadar({ averages }: { averages: Record<CompetencyKey, number> }) {
-  const data = COMPETENCIES.map(({ key, label }) => ({ label, score: averages[key] }));
+export function CompetencyRadar({ averages, round }: { averages: Record<CompetencyKey, number>; round: Round }) {
+  const data = competenciesFor(round).map(({ key, label }) => ({ label, score: averages[key] }));
   return (
     <div className="h-72 [&_svg]:overflow-visible" role="img" aria-label={`Average scores out of 5. ${data.map((d) => `${d.label} ${d.score}`).join(", ")}`}>
       <ResponsiveContainer width="100%" height="100%">
