@@ -3,13 +3,15 @@ import { Brand, DemoNotice } from "@/shared/ui/Brand";
 import { SetupForm } from "@/features/interview/components/SetupForm";
 import { VerdictBadge } from "@/features/report/components/VerdictBadge";
 import { isDemoMode } from "@/server/config/env";
-import { listRecentSessions, type SessionSummary } from "@/features/interview/server/service";
+import { listSessions, type SessionSummary } from "@/features/interview/server/service";
 import { roleName, roundName } from "@/features/position/format";
+
+import { visitorId } from "@/server/http/visitor";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const recent = await listRecentSessions().catch((error) => {
+  const recent = await listSessions(await visitorId(), 5).catch((error) => {
     console.error("Could not load recent interviews:", error);
     return null;
   });

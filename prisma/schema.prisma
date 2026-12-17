@@ -31,6 +31,10 @@ enum VerdictBand {
 }
 
 model InterviewSession {
+  /// Anonymous owner (see src/server/http/visitor.ts). Null for samples, which anyone may read.
+  visitorId      String?
+  /// The interview this one is a targeted retry of.
+  practiceOfId   String?
   id             String        @id @default(cuid())
   positionTitle  String
   company        String?
@@ -60,7 +64,10 @@ model InterviewSession {
   evaluations TurnEvaluation[]
   report      FinalReport?
 
-  @@index([createdAt])
+  practiceOf InterviewSession?  @relation("Practice", fields: [practiceOfId], references: [id], onDelete: SetNull)
+  practices  InterviewSession[] @relation("Practice")
+
+  @@index([visitorId, createdAt])
 }
 
 model Message {

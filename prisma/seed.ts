@@ -6,11 +6,14 @@ import { createScriptedLlm } from "@/features/interview/llm/scripted";
 import { startRequestSchema } from "@/features/interview/schemas";
 import { countWords } from "@/features/interview/domain/telemetry";
 
+/** Owns the interview while it is played; released at the end so that everyone can read it. */
+const SEEDER = "seed";
+
 /** Adds one finished sample interview, played through the real service with the scripted evaluator. */
 async function main() {
   const sample = SAMPLES.find((s) => s.name === "Fades after three topics")!;
   const llm = createScriptedLlm();
-  let session = await startInterview(startRequestSchema.parse(sample), llm);
+  let session = await startInterview(startRequestSchema.parse(sample), SEEDER, llm);
 
   for (let turn = 0; session.status === "IN_PROGRESS"; turn++) {
     const attempts = sample.answers[session.topicIndex];
@@ -23,9 +26,11 @@ async function main() {
         answer,
         speech: { durationMs: countWords(answer) * (400 + (turn % 3) * 40), responseLatencyMs: 1100 + (turn % 4) * 450 },
       },
+      SEEDER,
       llm,
     );
   }
+  await db().interviewSession.update({ where: { id: session.id }, data: { visitorId: null } });
   console.log(`Seeded a sample report: /report/${session.id}`);
 }
 
