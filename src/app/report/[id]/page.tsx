@@ -5,22 +5,15 @@ import { CompetencyRadar, TurnBars } from "@/features/report/components/Analytic
 import { RoleFitTable } from "@/features/report/components/RoleFitTable";
 import { assessRoleFit } from "@/features/report/domain/roleFit";
 import { Brand } from "@/shared/ui/Brand";
-import { TurnBreakdown, type Turn } from "@/features/report/components/TurnBreakdown";
+import { pairTurns } from "@/features/report/domain/turns";
+import { TurnBreakdown } from "@/features/report/components/TurnBreakdown";
 import { VerdictBadge } from "@/features/report/components/VerdictBadge";
 import { getSession } from "@/features/interview/server/service";
-import { SCRIPTED_EVALUATOR, type SessionView } from "@/features/interview/schemas";
+import { SCRIPTED_EVALUATOR } from "@/features/interview/schemas";
 import { roleName, roundName } from "@/features/position/format";
 import { competencyAverages, turnAverage } from "@/features/interview/domain/scoring";
 
 export const metadata: Metadata = { title: "Report" };
-
-function pairTurns(session: SessionView): Turn[] {
-  const evaluations = new Map(session.evaluations.map((e) => [e.messageId, e]));
-  return session.messages.flatMap((message, i) => {
-    const evaluation = evaluations.get(message.id);
-    return evaluation ? [{ question: session.messages[i - 1].content, answer: message, evaluation }] : [];
-  });
-}
 
 export default async function ReportPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await getSession((await params).id);
@@ -36,7 +29,10 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
     <div className="mx-auto w-full max-w-6xl px-5 pb-20 sm:px-8">
       <header className="flex items-center justify-between py-6">
         <Brand />
-        <Link href="/" className="rounded-xl bg-pine px-5 py-2.5 font-semibold text-white hover:bg-pine-deep">New interview</Link>
+        <div className="flex items-center gap-2 sm:gap-4">
+          <a href={`/api/interview/${session.id}/export`} download className="rounded-xl px-3 py-2.5 font-semibold text-pine hover:underline">Download</a>
+          <Link href="/" className="rounded-xl bg-pine px-5 py-2.5 font-semibold text-white hover:bg-pine-deep">New interview</Link>
+        </div>
       </header>
 
       {session.evaluator === SCRIPTED_EVALUATOR && (
