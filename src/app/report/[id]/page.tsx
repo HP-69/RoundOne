@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { CompetencyRadar, TurnBars } from "@/features/report/components/AnalyticsCharts";
+import { RoleFitTable } from "@/features/report/components/RoleFitTable";
+import { assessRoleFit } from "@/features/report/domain/roleFit";
 import { Brand } from "@/shared/ui/Brand";
 import { TurnBreakdown, type Turn } from "@/features/report/components/TurnBreakdown";
 import { VerdictBadge } from "@/features/report/components/VerdictBadge";
@@ -75,9 +77,11 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
           {!spoken && <p className="mt-3 text-sm text-muted">Pace and response time are only measured for spoken answers.</p>}
         </section>
 
+        <RoleFitTable fit={assessRoleFit(session.roleProfile, session.evaluations)} />
+
         <section className="grid gap-5 lg:grid-cols-2">
           <ChartCard title="Average by competency">
-            <CompetencyRadar averages={competencyAverages(session.evaluations)} />
+            <CompetencyRadar round={session.position.round} averages={competencyAverages(session.evaluations)} />
           </ChartCard>
           <ChartCard title="Average by answer">
             <TurnBars turns={turns.map((t, i) => ({ name: `Q${i + 1}`, topic: t.evaluation.topic, average: turnAverage(t.evaluation) }))} />
@@ -95,7 +99,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
           <p className="mt-2 mb-6 text-muted">
             <span className="marker">Highlighted text</span> is the passage the depth score rests on.
           </p>
-          <TurnBreakdown turns={turns} />
+          <TurnBreakdown turns={turns} round={session.position.round} />
           <p className="mt-6 text-sm text-muted">Scored by {[...new Set(session.evaluations.map((e) => e.evaluatedBy))].join(" and ")}.</p>
         </section>
       </main>
