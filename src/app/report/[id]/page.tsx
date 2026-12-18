@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { visitorId } from "@/server/http/visitor";
 import { notFound, redirect } from "next/navigation";
 import { CompetencyRadar, TurnBars } from "@/features/report/components/AnalyticsCharts";
 import { RoleFitTable } from "@/features/report/components/RoleFitTable";
-import { assessRoleFit } from "@/features/report/domain/roleFit";
+import { assessRoleFit, skillsToPractise } from "@/features/report/domain/roleFit";
+import { PracticeButton } from "@/features/history/components/PracticeButton";
 import { Brand } from "@/shared/ui/Brand";
 import { pairTurns } from "@/features/report/domain/turns";
 import { TurnBreakdown } from "@/features/report/components/TurnBreakdown";
@@ -16,11 +18,12 @@ import { competencyAverages, turnAverage } from "@/features/interview/domain/sco
 export const metadata: Metadata = { title: "Report" };
 
 export default async function ReportPage({ params }: { params: Promise<{ id: string }> }) {
-  const session = await getSession((await params).id);
+  const session = await getSession((await params).id, await visitorId());
   if (!session) notFound();
   if (!session.report) redirect(`/interview/${session.id}`);
 
   const { report } = session;
+  const fit = assessRoleFit(session.roleProfile, session.evaluations);
   const turns = pairTurns(session);
   const topicsCovered = new Set(session.evaluations.map((e) => e.topic)).size;
   const spoken = turns.some((t) => t.answer.durationMs !== null);
@@ -37,7 +40,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
 
       {session.evaluator === SCRIPTED_EVALUATOR && (
         <p className="mb-6 rounded-lg bg-marker px-4 py-2.5 text-sm">
-          <strong>Demo report.</strong> These scores come from keyword matching, not an AI model.
+          <strong>{session.isSample ? "Sample report." : "Demo report."}</strong> These scores come from keyword matching, not an AI model.
         </p>
       )}
 
@@ -73,7 +76,9 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
           {!spoken && <p className="mt-3 text-sm text-muted">Pace and response time are only measured for spoken answers.</p>}
         </section>
 
-        <RoleFitTable fit={assessRoleFit(session.roleProfile, session.evaluations)} />
+        <RoleFitTable fit={fit} />
+
+        {!session.isSample && <PracticeButton sessionId={session.id} skills={skillsToPractise(fit)} />}
 
         <section className="grid gap-5 lg:grid-cols-2">
           <ChartCard title="Average by competency">
