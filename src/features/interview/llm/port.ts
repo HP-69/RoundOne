@@ -3,7 +3,15 @@ import type { Position, RoleProfile } from "@/features/position/schemas";
 
 export type TranscriptLine = { role: "AI" | "CANDIDATE"; content: string };
 
-type JobContext = { position: Position; profile: RoleProfile };
+/** Set when this interview retries an earlier one. */
+export type Practice = {
+  /** Skills to concentrate on, weakest first. */
+  skills: string[];
+  /** Asked last time, so they should not be asked again. */
+  previousQuestions: string[];
+};
+
+type JobContext = { position: Position; profile: RoleProfile; practice: Practice | null };
 
 export type PlanInput = JobContext & { topicCount: number };
 

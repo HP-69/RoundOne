@@ -48,6 +48,12 @@ describe("topic plan", () => {
   it("rejects skills the job does not ask for", () => expect(planProblem(p, plan("Go", "PHP", "Kafka"))).toMatch(/PHP/));
   it("rejects a nice-to-have that displaces a must-have", () => expect(planProblem(p, plan("Go", "GraphQL"))).toMatch(/untested.*Kafka/));
 
+  it("holds targeted practice to its skills while there are enough of them", () => {
+    expect(planProblem(p, plan("GraphQL"), ["GraphQL"])).toBeNull();
+    expect(planProblem(p, plan("Go", "GraphQL"), ["GraphQL", "Kafka"])).toMatch(/leave out: Go/);
+    expect(planProblem(p, plan("GraphQL", "Go", "Kafka"), ["GraphQL"])).toBeNull();
+  });
+
   it("maps paraphrased skills back to requirements", () => {
     expect(alignTopics(p, plan("Kafka streams", "GO", "Leadership")).map((t) => t.skill)).toEqual(["Kafka", "Go", "GraphQL"]);
   });
