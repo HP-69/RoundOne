@@ -9,7 +9,7 @@ import { countWords } from "@/features/interview/domain/telemetry";
 /** Owns the interview while it is played; released at the end so that everyone can read it. */
 const SEEDER = "seed";
 
-/** Adds one finished sample interview, played through the real service with the scripted evaluator. */
+/** Replaces the public sample with one finished sample interview, played through the real service with the scripted evaluator. */
 async function main() {
   const sample = SAMPLES.find((s) => s.name === "Fades after three topics")!;
   const llm = createScriptedLlm();
@@ -30,6 +30,7 @@ async function main() {
       llm,
     );
   }
+  await db().interviewSession.deleteMany({ where: { visitorId: null, evaluator: llm.name } });
   await db().interviewSession.update({ where: { id: session.id }, data: { visitorId: null } });
   console.log(`Seeded a sample report: /report/${session.id}`);
 }
