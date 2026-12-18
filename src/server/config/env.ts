@@ -18,6 +18,8 @@ const envSchema = z.object({
   GROQ_API_KEY: optional,
   GROQ_MODEL: optional.transform((value) => value ?? "openai/gpt-oss-120b"),
   DEEPGRAM_API_KEY: optional,
+  /** Set to "true" only behind a proxy that appends the client address to X-Forwarded-For. */
+  TRUST_PROXY: optional.transform((value) => value === "true"),
 });
 export type Env = z.infer<typeof envSchema>;
 
