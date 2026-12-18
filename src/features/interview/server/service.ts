@@ -62,6 +62,7 @@ function toView(row: SessionRow): SessionView {
     position: { title, company, level, round },
     roleProfile: roleProfileSchema.parse(row.roleProfile),
     evaluator: row.evaluator,
+    isSample: row.visitorId === null,
     status: row.status,
     topics: z.array(topicSchema).parse(row.topics),
     topicIndex: row.topicIndex,
