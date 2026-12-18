@@ -1,21 +1,18 @@
 import Link from "next/link";
 import { Brand, DemoNotice } from "@/shared/ui/Brand";
 import { SetupForm } from "@/features/interview/components/SetupForm";
-import { VerdictBadge } from "@/features/report/components/VerdictBadge";
 import { isDemoMode } from "@/server/config/env";
-import { listSessions, type SessionSummary } from "@/features/interview/server/service";
-import { roleName, roundName } from "@/features/position/format";
+import { InterviewList } from "@/features/history/components/InterviewList";
+import { log } from "@/server/observability/logger";
+import { findSampleId, listSessions, type SessionSummary } from "@/features/interview/server/service";
 
 import { visitorId } from "@/server/http/visitor";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
-  const recent = await listSessions(await visitorId(), 5).catch((error) => {
-    console.error("Could not load recent interviews:", error);
-    return null;
-  });
+const RECENT_LIMIT = 5;
 
+export default function HomePage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-5 pb-20 sm:px-8">
       <header className="py-6">
@@ -38,7 +35,7 @@ export default async function HomePage() {
           <Example />
           <section aria-labelledby="recent">
             <h2 id="recent" className="mb-3 font-semibold">Recent interviews</h2>
-            <RecentList sessions={recent} />
+            <Recent />
           </section>
         </aside>
       </main>
@@ -62,31 +59,22 @@ function Example() {
   );
 }
 
-function RecentList({ sessions }: { sessions: SessionSummary[] | null }) {
-  if (!sessions) {
+async function Recent() {
+  let sessions: SessionSummary[];
+  let sampleId: string | null;
+  try {
+    [sessions, sampleId] = await Promise.all([listSessions(await visitorId(), RECENT_LIMIT), findSampleId()]);
+  } catch (error) {
+    log.error("home.recent_failed", { error });
     return <p className="text-sm text-muted">Can&apos;t reach the database. Check that Postgres is running and DATABASE_URL is set in .env.</p>;
   }
-  if (sessions.length === 0) {
-    return <p className="text-sm text-muted">Your finished interviews will be listed here.</p>;
-  }
   return (
-    <ul className="divide-y divide-line border-y border-line">
-      {sessions.map((s) => {
-        const done = s.status === "COMPLETED";
-        return (
-          <li key={s.id}>
-            <Link href={done ? `/report/${s.id}` : `/interview/${s.id}`} className="group flex items-center justify-between gap-3 py-3">
-              <span className="min-w-0">
-                <span className="block truncate font-medium group-hover:text-pine group-hover:underline">{roleName(s.position)}</span>
-                <span className="block text-sm text-muted">
-                  {roundName(s.position)}, {new Date(s.createdAt).toLocaleDateString("en", { month: "short", day: "numeric" })}
-                </span>
-              </span>
-              {s.verdictBand ? <VerdictBadge band={s.verdictBand} /> : <span className="text-sm font-semibold text-pine">Resume</span>}
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      {sessions.length > 0 ? <InterviewList sessions={sessions} /> : <p className="text-sm text-muted">Your interviews will be listed here.</p>}
+      <p className="mt-4 flex gap-5 text-sm font-semibold text-pine">
+        {sessions.length > 0 && <Link href="/history" className="hover:underline">See all</Link>}
+        {sampleId && <Link href={`/report/${sampleId}`} className="hover:underline">See a sample report</Link>}
+      </p>
+    </>
   );
 }
