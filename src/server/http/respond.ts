@@ -3,9 +3,18 @@ import { ApiError } from "./apiError";
 import { ConfigError } from "@/server/config/env";
 import { ModelError, type ModelErrorKind } from "@/server/llm/types";
 import { log } from "@/server/observability/logger";
+import { withRequestId } from "@/server/observability/requestContext";
 
 /** Runs a route handler and sends its result as JSON, turning every failure into `{ error }` JSON with a useful status. */
 export async function respond(handler: () => Promise<unknown>): Promise<Response> {
+  const requestId = crypto.randomUUID();
+  const response = await withRequestId(requestId, () => handle(handler));
+  // Lets a report from a user be matched to the server logs.
+  response.headers.set("X-Request-Id", requestId);
+  return response;
+}
+
+async function handle(handler: () => Promise<unknown>): Promise<Response> {
   try {
     const result = await handler();
     return result instanceof Response ? result : Response.json(result);

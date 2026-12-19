@@ -134,3 +134,13 @@ model FinalReport {
 
   session InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 }
+
+/// Fixed-window request counters, shared by every app instance.
+model RateLimit {
+  key         String
+  windowStart DateTime
+  count       Int
+
+  @@id([key, windowStart])
+  @@index([windowStart])
+}
