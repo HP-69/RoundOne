@@ -19,7 +19,13 @@ export function TranscriptPanel({ messages, live }: { messages: MessageView[]; l
   return (
     <section aria-label="Transcript" className="flex min-h-0 flex-1 flex-col">
       <h2 className="border-b border-room-line px-5 py-4 font-semibold">Transcript</h2>
-      <div ref={scroller} tabIndex={0} role="log" aria-label="Conversation" className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5">
+      <div
+        ref={scroller}
+        tabIndex={0}
+        role="log"
+        aria-label="Conversation"
+        className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5"
+      >
         {messages.map((m) => (
           <Line key={m.id} role={m.role} latencyMs={m.responseLatencyMs}>
             {m.skipped ? <span className="text-room-muted italic">Skipped</span> : m.content}
@@ -38,7 +44,15 @@ export function TranscriptPanel({ messages, live }: { messages: MessageView[]; l
   );
 }
 
-function Line({ role, latencyMs, children }: { role: MessageView["role"]; latencyMs: number | null; children: React.ReactNode }) {
+function Line({
+  role,
+  latencyMs,
+  children,
+}: {
+  role: MessageView["role"];
+  latencyMs: number | null;
+  children: React.ReactNode;
+}) {
   const ai = role === "AI";
   return (
     <div>

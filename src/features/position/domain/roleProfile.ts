@@ -48,7 +48,9 @@ export function planProblem(profile: RoleProfile, topics: { skill: string }[], f
   }
   if (focus.length) {
     const strays = topics.filter((t) => !focus.some((skill) => sameSkill(skill, t.skill))).map((t) => t.skill);
-    return strays.length && topics.length <= focus.length ? `this is targeted practice on ${focus.join(", ")}, so leave out: ${strays.join(", ")}` : null;
+    return strays.length && topics.length <= focus.length
+      ? `this is targeted practice on ${focus.join(", ")}, so leave out: ${strays.join(", ")}`
+      : null;
   }
   const musts = profile.requirements.filter((r) => r.importance === "must");
   const uncovered = musts.filter((r) => !topics.some((t) => sameSkill(t.skill, r.skill)));

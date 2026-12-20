@@ -55,7 +55,13 @@ async function runModel<T>(model: StructuredModel, task: StructuredTask<T>): Pro
       ? `${task.prompt}\n\nYour previous reply was rejected: ${complaint}\nReply again with that fixed.`
       : task.prompt;
     try {
-      const reply = await model.generate({ task: task.task, system: task.system, prompt, temperature: task.temperature, jsonSchema });
+      const reply = await model.generate({
+        task: task.task,
+        system: task.system,
+        prompt,
+        temperature: task.temperature,
+        jsonSchema,
+      });
       const parsed = parseReply(reply.text, task.schema);
       complaint = parsed.ok ? (task.check?.(parsed.value) ?? null) : parsed.error;
       if (parsed.ok) usable = { value: parsed.value };

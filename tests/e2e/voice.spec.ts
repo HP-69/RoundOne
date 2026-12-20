@@ -11,7 +11,14 @@ async function mockDeepgram(page: Page, options: { dropAfterChunks?: number } = 
     seen.url = socket.url();
     let chunks = 0;
     const say = (transcript: string, final: boolean, words: Word[] = []) =>
-      socket.send(JSON.stringify({ type: "Results", is_final: final, speech_final: final, channel: { alternatives: [{ transcript, words }] } }));
+      socket.send(
+        JSON.stringify({
+          type: "Results",
+          is_final: final,
+          speech_final: final,
+          channel: { alternatives: [{ transcript, words }] },
+        }),
+      );
     socket.onMessage((message) => {
       if (typeof message === "string") {
         if (!message.includes("CloseStream")) return;
@@ -22,7 +29,11 @@ async function mockDeepgram(page: Page, options: { dropAfterChunks?: number } = 
       seen.audioChunks++;
       chunks++;
       if (chunks === 2) say("Um, I would", false);
-      if (chunks === 4) say("Um, I would add an index", true, [{ word: "um", start: 1, end: 1.2 }, { word: "index", start: 2, end: 2.5 }]);
+      if (chunks === 4)
+        say("Um, I would add an index", true, [
+          { word: "um", start: 1, end: 1.2 },
+          { word: "index", start: 2, end: 2.5 },
+        ]);
       if (chunks === options.dropAfterChunks) socket.close({ code: 1011 });
     });
   });
@@ -39,12 +50,21 @@ test("a spoken answer is transcribed live, drained, and measured", async ({ page
   const saved = page.waitForResponse("**/api/interview/turn");
   await page.getByRole("button", { name: "I'm done answering" }).click();
   const answer = (await (await saved).json()).messages[1];
-  expect(answer).toMatchObject({ content: "Um, I would add an index and then measure it.", durationMs: 5000, fillerWordCount: 1 });
+  expect(answer).toMatchObject({
+    content: "Um, I would add an index and then measure it.",
+    durationMs: 5000,
+    fillerWordCount: 1,
+  });
   expect(answer.responseLatencyMs).toBeGreaterThanOrEqual(1000);
 
   expect(deepgram.audioChunks).toBeGreaterThan(3);
   const query = new URL(deepgram.url).searchParams;
-  expect(Object.fromEntries(query)).toMatchObject({ model: "nova-3", filler_words: "true", interim_results: "true", punctuate: "true" });
+  expect(Object.fromEntries(query)).toMatchObject({
+    model: "nova-3",
+    filler_words: "true",
+    interim_results: "true",
+    punctuate: "true",
+  });
   expectNoErrors();
 });
 

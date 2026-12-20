@@ -13,7 +13,12 @@ function threshold(): number {
 
 function serialize(value: unknown): unknown {
   if (!(value instanceof Error)) return value;
-  return { name: value.name, message: value.message, stack: value.stack, ...(value.cause ? { cause: serialize(value.cause) } : {}) };
+  return {
+    name: value.name,
+    message: value.message,
+    stack: value.stack,
+    ...(value.cause ? { cause: serialize(value.cause) } : {}),
+  };
 }
 
 /**
@@ -23,7 +28,13 @@ function serialize(value: unknown): unknown {
 function write(level: Level, event: string, fields: Fields = {}) {
   if (ORDER[level] < threshold()) return;
   const entries = Object.entries(fields).map(([key, value]) => [key, serialize(value)]);
-  const line = JSON.stringify({ time: new Date().toISOString(), level, event, requestId: currentRequestId(), ...Object.fromEntries(entries) });
+  const line = JSON.stringify({
+    time: new Date().toISOString(),
+    level,
+    event,
+    requestId: currentRequestId(),
+    ...Object.fromEntries(entries),
+  });
   if (level === "error" || level === "warn") console.error(line);
   else console.log(line);
 }

@@ -23,10 +23,14 @@ function pdfWith(text: string): string {
 
 describe("resume text extraction", () => {
   it("reads a PDF, whatever it is called", async () => {
-    await expect(extractDocumentText(new File([pdfWith("Built ledgers in Go")], "cv.docx"))).resolves.toBe("Built ledgers in Go");
+    await expect(extractDocumentText(new File([pdfWith("Built ledgers in Go")], "cv.docx"))).resolves.toBe(
+      "Built ledgers in Go",
+    );
   });
   it("tidies plain text", async () => {
-    await expect(extractDocumentText(new File(["  Go   dev \n\n\n\n Kafka "], "cv.txt"))).resolves.toBe("Go dev\n\nKafka");
+    await expect(extractDocumentText(new File(["  Go   dev \n\n\n\n Kafka "], "cv.txt"))).resolves.toBe(
+      "Go dev\n\nKafka",
+    );
   });
   it.each([
     [new File(["PK\u0003"], "cv.docx"), 415],

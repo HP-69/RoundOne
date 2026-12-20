@@ -19,9 +19,19 @@ export type TranscriptState = {
   lastWordEnd: number | null;
 };
 
-export const emptyTranscript: TranscriptState = { locked: "", segment: "", interim: "", firstWordStart: null, lastWordEnd: null };
+export const emptyTranscript: TranscriptState = {
+  locked: "",
+  segment: "",
+  interim: "",
+  firstWordStart: null,
+  lastWordEnd: null,
+};
 
-const join = (...parts: string[]) => parts.map((p) => p.trim()).filter(Boolean).join(" ");
+const join = (...parts: string[]) =>
+  parts
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .join(" ");
 
 export function applyResult(state: TranscriptState, result: SttResult): TranscriptState {
   const best = result.channel.alternatives[0];
@@ -42,7 +52,11 @@ export function applyResult(state: TranscriptState, result: SttResult): Transcri
 export const fullText = (state: TranscriptState) => join(state.locked, state.segment, state.interim);
 
 /** Both clock arguments are milliseconds on the same clock. */
-export function speechTiming(state: TranscriptState, audioStartedAt: number, questionEndedAt: number): SpeechTiming | undefined {
+export function speechTiming(
+  state: TranscriptState,
+  audioStartedAt: number,
+  questionEndedAt: number,
+): SpeechTiming | undefined {
   if (state.firstWordStart === null || state.lastWordEnd === null) return undefined;
   return {
     durationMs: Math.max(0, Math.round((state.lastWordEnd - state.firstWordStart) * 1000)),

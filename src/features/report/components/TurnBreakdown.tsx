@@ -14,12 +14,18 @@ export function TurnBreakdown({ turns, round }: { turns: Turn[]; round: Round })
   return (
     <ol className="space-y-5">
       {turns.map(({ question, answer, evaluation }, i) => (
-        <li key={answer.id} id={`answer-${i + 1}`} className="scroll-mt-6 rounded-2xl border border-line bg-surface p-5 sm:p-7">
+        <li
+          key={answer.id}
+          id={`answer-${i + 1}`}
+          className="scroll-mt-6 rounded-2xl border border-line bg-surface p-5 sm:p-7"
+        >
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
             <span className="font-semibold text-pine">Q{i + 1}</span>
             <span>{evaluation.topic}</span>
             {NEXT_LABEL[evaluation.nextAction] && (
-              <span className="rounded-md bg-amber-100 px-2 py-0.5 text-amber-900">{NEXT_LABEL[evaluation.nextAction]}</span>
+              <span className="rounded-md bg-amber-100 px-2 py-0.5 text-amber-900">
+                {NEXT_LABEL[evaluation.nextAction]}
+              </span>
             )}
           </div>
           <h3 className="mt-2 max-w-3xl font-display text-xl leading-snug font-semibold">{question}</h3>
@@ -27,9 +33,15 @@ export function TurnBreakdown({ turns, round }: { turns: Turn[]; round: Round })
           <div className="mt-5 grid gap-x-10 gap-y-6 lg:grid-cols-[1fr_17rem]">
             <div>
               <p className="leading-relaxed break-words whitespace-pre-line">
-                {answer.skipped ? <span className="text-muted italic">You skipped this question.</span> : <HighlightedAnswer answer={answer.content} quote={evaluation.evidenceQuote} />}
+                {answer.skipped ? (
+                  <span className="text-muted italic">You skipped this question.</span>
+                ) : (
+                  <HighlightedAnswer answer={answer.content} quote={evaluation.evidenceQuote} />
+                )}
               </p>
-              {!evaluation.evidenceQuote && !answer.skipped && <p className="mt-2 text-sm text-muted">The evaluator cited no specific passage.</p>}
+              {!evaluation.evidenceQuote && !answer.skipped && (
+                <p className="mt-2 text-sm text-muted">The evaluator cited no specific passage.</p>
+              )}
               <p className="mt-5 border-t border-line pt-4 leading-relaxed">
                 <strong>Coaching: </strong>
                 {evaluation.feedback}

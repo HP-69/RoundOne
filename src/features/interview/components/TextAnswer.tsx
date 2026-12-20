@@ -19,7 +19,9 @@ export function TextAnswer({ value, onChange, onSubmit, submitting }: Props) {
         if (ready) onSubmit();
       }}
     >
-      <label htmlFor="answer" className="mb-2 block text-sm text-room-muted">Your answer</label>
+      <label htmlFor="answer" className="mb-2 block text-sm text-room-muted">
+        Your answer
+      </label>
       <textarea
         id="answer"
         value={value}

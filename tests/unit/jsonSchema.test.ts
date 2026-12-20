@@ -4,7 +4,10 @@ import { toJsonSchema, withoutLimits } from "@/server/llm/jsonSchema";
 
 it("moves limits into descriptions at every depth and keeps the shape", () => {
   const schema = toJsonSchema(
-    z.object({ score: z.number().int().min(1).max(5).describe("Depth"), tags: z.array(z.object({ name: z.string().max(9) })).length(2) }),
+    z.object({
+      score: z.number().int().min(1).max(5).describe("Depth"),
+      tags: z.array(z.object({ name: z.string().max(9) })).length(2),
+    }),
   );
   expect(withoutLimits(schema)).toEqual({
     type: "object",
