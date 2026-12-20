@@ -143,10 +143,10 @@ export function InterviewRoom({ initialSession, voiceAvailable }: { initialSessi
               <h1 aria-live="polite" className="font-display text-2xl leading-snug font-semibold sm:text-4xl sm:leading-tight">
                 {question.content}
               </h1>
-              {submitting === null && !speaking && (
+              {submitting === null && (
                 <div className="mt-5 flex gap-2">
                   {/* Hidden once they have started speaking: repeating restarts the recording. */}
-                  {readAloud && !live && <QuietButton onClick={repeatQuestion}>Repeat question</QuietButton>}
+                  {readAloud && !speaking && !live && <QuietButton onClick={repeatQuestion}>Repeat question</QuietButton>}
                   <QuietButton onClick={() => submit({ action: "skip", sessionId: session.id, questionId: question.id })}>Skip question</QuietButton>
                 </div>
               )}

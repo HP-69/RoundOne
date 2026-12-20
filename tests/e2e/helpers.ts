@@ -1,0 +1,39 @@
+import { expect, type Page } from "@playwright/test";
+
+export const POSTING = `We need:
+- Production experience with Kafka
+- Strong PostgreSQL skills
+Nice to have:
+- Kubernetes`;
+
+export async function startInterview(page: Page, options: { mode: "voice" | "typing"; jobDescription?: string }) {
+  await page.goto("/");
+  await page.getByLabel("Job title").fill("Payments Engineer");
+  await page.getByLabel("Company").fill("Acme");
+  await page.getByLabel("Job description").fill(options.jobDescription ?? POSTING);
+  await page.getByText("3 topics").click();
+  await page.getByRole("button", { name: "Start interview" }).click();
+  await expect(page.getByRole("heading", { name: "What this job needs" })).toBeVisible();
+  await page.getByText(options.mode === "voice" ? "By voice" : "By typing").click();
+  // Speech synthesis has no voices in headless Chrome, so skip waiting for it.
+  await page.getByLabel("Read questions aloud").uncheck();
+  await page.getByRole("button", { name: "Begin" }).click();
+}
+
+/** Fails the test on uncaught errors and on anything the content security policy blocks. */
+export function failOnPageErrors(page: Page) {
+  const problems: string[] = [];
+  page.on("pageerror", (error) => problems.push(error.message));
+  page.on("console", (message) => {
+    if (/content security policy|hydrat/i.test(message.text())) problems.push(message.text());
+  });
+  return () => expect(problems).toEqual([]);
+}
+
+export async function skipToReport(page: Page) {
+  while (!page.url().includes("/report/")) {
+    const question = await page.getByRole("heading", { level: 1 }).textContent();
+    await page.getByRole("button", { name: "Skip question" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).not.toHaveText(question!);
+  }
+}
