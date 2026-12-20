@@ -56,7 +56,7 @@ export function SetupForm() {
       <TextArea
         label="Your resume"
         optional
-        help="Lets the interviewer ask about work you've actually done."
+        help="Lets the interviewer ask about work you've actually done. It's sent to the AI provider, so leave out contact details."
         action={<ResumeUpload onText={setResume} />}
         value={resume}
         onChange={setResume}
