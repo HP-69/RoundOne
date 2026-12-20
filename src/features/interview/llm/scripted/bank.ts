@@ -49,7 +49,7 @@ export function scriptedTopic(skill: string): ScriptedTopic {
       skill,
       kind: "scenario",
       focus: `Practical use of ${skill}: how it works, how it fails, and when not to use it`,
-      question: `This role needs ${skill}. Walk me through a real problem you would solve with it, and how you would go about it.`,
+      question: `Walk me through a real problem in this job that you would solve with ${skill}, and how you would go about it.`,
       probe: `What tends to go wrong with ${skill} in production, and how would you notice?`,
       keywords: GENERIC_KEYWORDS,
     }
