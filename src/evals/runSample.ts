@@ -19,11 +19,29 @@ export async function runSample(sample: Sample, llm: InterviewLlm): Promise<Samp
   const profile = profileFromCatalog(position);
   if (!profile) throw new Error(`${sample.title} is not in the catalog`);
   // Topics are pinned so that the written answers match the questions in live runs too.
-  const topics = await createScriptedLlm().planTopics({ position, profile, practice: null, topicCount: sample.answers.length });
-  const opening = await llm.askQuestion({ position, profile, practice: null, mode: "opening", topic: topics[0], lastEvaluation: null, transcript: [] });
+  const topics = await createScriptedLlm().planTopics({
+    position,
+    profile,
+    practice: null,
+    topicCount: sample.answers.length,
+  });
+  const opening = await llm.askQuestion({
+    position,
+    profile,
+    practice: null,
+    mode: "opening",
+    topic: topics[0],
+    lastEvaluation: null,
+    transcript: [],
+  });
 
   let state: Partial<InterviewStateType> = {
-    profile, topics, topicCount: topics.length, topicIndex: 0, followUpCount: 0, transcript: [{ role: "AI", content: opening }],
+    profile,
+    topics,
+    topicCount: topics.length,
+    topicIndex: 0,
+    followUpCount: 0,
+    transcript: [{ role: "AI", content: opening }],
   };
   const problems: string[] = [];
   const maxTurns = topics.length * (MAX_FOLLOW_UPS + 1);
@@ -36,15 +54,17 @@ export async function runSample(sample: Sample, llm: InterviewLlm): Promise<Samp
     const next = await runInterviewGraph(llm, {
       ...state,
       position,
-      pendingAnswers: [{
-        content,
-        telemetry: {
-          wordCount,
-          fillerWordCount: countFillerWords(content),
-          durationMs: Math.round((wordCount / SPEAKING_WPM) * 60_000),
-          responseLatencyMs: 1200,
+      pendingAnswers: [
+        {
+          content,
+          telemetry: {
+            wordCount,
+            fillerWordCount: countFillerWords(content),
+            durationMs: Math.round((wordCount / SPEAKING_WPM) * 60_000),
+            responseLatencyMs: 1200,
+          },
         },
-      }],
+      ],
     });
     problems.push(...checkTurn(turn, content, { topicIndex, followUpCount, topicCount: topics.length }, next));
     state = next;
@@ -75,7 +95,10 @@ function checkTurn(
   if (nextAction !== expected) say(`routed to ${nextAction}, expected ${expected}`);
 
   const position = { follow_up: [0, 1], next_topic: [1, -before.followUpCount], finish: [0, 0] }[nextAction];
-  if (after.topicIndex !== before.topicIndex + position[0] || after.followUpCount !== before.followUpCount + position[1]) {
+  if (
+    after.topicIndex !== before.topicIndex + position[0] ||
+    after.followUpCount !== before.followUpCount + position[1]
+  ) {
     say(`moved to topic ${after.topicIndex}, follow-up ${after.followUpCount}`);
   }
   if (Boolean(after.report) !== (nextAction === "finish")) say("report generated at the wrong time");

@@ -8,10 +8,26 @@ const LIKE_IS_MEANINGFUL_AFTER = new Set(
 );
 
 /** Words that make a following "you know" a real clause ("do you know", "if you know"). */
-const YOU_KNOW_IS_MEANINGFUL_AFTER = new Set(["do", "did", "if", "when", "once", "as", "that", "because", "unless", "since"]);
+const YOU_KNOW_IS_MEANINGFUL_AFTER = new Set([
+  "do",
+  "did",
+  "if",
+  "when",
+  "once",
+  "as",
+  "that",
+  "because",
+  "unless",
+  "since",
+]);
 
 export function tokenize(text: string): string[] {
-  return text.toLowerCase().replace(/[’‘]/g, "'").match(/[\p{L}\p{N}]+(?:['.-][\p{L}\p{N}]+)*/gu) ?? [];
+  return (
+    text
+      .toLowerCase()
+      .replace(/[’‘]/g, "'")
+      .match(/[\p{L}\p{N}]+(?:['.-][\p{L}\p{N}]+)*/gu) ?? []
+  );
 }
 
 export const countWords = (text: string) => tokenize(text).length;
@@ -52,8 +68,6 @@ export function aggregateSpeech(answers: AnswerTelemetry[]): SpeechMetrics {
   return {
     avgWpm: wordsPerMinute(words, duration),
     totalFillerWords: answers.reduce((sum, a) => sum + a.fillerWordCount, 0),
-    avgResponseLatencyMs: latencies.length
-      ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length)
-      : null,
+    avgResponseLatencyMs: latencies.length ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length) : null,
   };
 }

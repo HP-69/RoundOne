@@ -15,7 +15,12 @@ export function createGeminiModel({ apiKey, model }: { apiKey: string; model: st
         const response = await ai.models.generateContent({
           model,
           contents: prompt,
-          config: { systemInstruction: system, temperature, responseMimeType: "application/json", responseJsonSchema: jsonSchema },
+          config: {
+            systemInstruction: system,
+            temperature,
+            responseMimeType: "application/json",
+            responseJsonSchema: jsonSchema,
+          },
         });
         return {
           text: response.text ?? "",

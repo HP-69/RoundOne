@@ -4,7 +4,11 @@ import { createGenerator, type StructuredTask } from "@/server/llm/generator";
 import { ModelError, type ModelErrorKind, type ModelRequest } from "@/server/llm/types";
 
 const task: StructuredTask<{ n: number }> = {
-  task: "t", schema: z.object({ n: z.number().max(5) }), system: "", prompt: "original", temperature: 0,
+  task: "t",
+  schema: z.object({ n: z.number().max(5) }),
+  system: "",
+  prompt: "original",
+  temperature: 0,
 };
 
 /** Replays strings as replies and error kinds as failures. */
@@ -54,6 +58,8 @@ describe("generator", () => {
 
   it("accepts schema-valid output that keeps failing the soft check", async () => {
     const a = model("a", '{"n": 1}', '{"n": 2}');
-    await expect(createGenerator([a])({ ...task, check: () => "not great" })).resolves.toMatchObject({ value: { n: 2 } });
+    await expect(createGenerator([a])({ ...task, check: () => "not great" })).resolves.toMatchObject({
+      value: { n: 2 },
+    });
   });
 });

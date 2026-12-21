@@ -10,8 +10,18 @@ export function toJsonSchema(schema: z.ZodType): Json {
 
 /** Limits that strict constrained decoding may not support. Zod still enforces them on the reply. */
 const LIMIT_KEYWORDS = new Set([
-  "minLength", "maxLength", "pattern", "format", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum",
-  "minItems", "maxItems", "multipleOf", "default",
+  "minLength",
+  "maxLength",
+  "pattern",
+  "format",
+  "minimum",
+  "maximum",
+  "exclusiveMinimum",
+  "exclusiveMaximum",
+  "minItems",
+  "maxItems",
+  "multipleOf",
+  "default",
 ]);
 
 /** Drops limit keywords but restates them in the description, so the model still knows about them. */
@@ -23,7 +33,9 @@ export function withoutLimits(schema: Json): Json {
       // Zod emits safe-integer bounds for int(); they carry no information.
       if (Math.abs(Number(value)) !== Number.MAX_SAFE_INTEGER) limits.push(`${key} ${value}`);
     } else if (key === "properties") {
-      out[key] = Object.fromEntries(Object.entries(value as Json).map(([name, child]) => [name, withoutLimits(child as Json)]));
+      out[key] = Object.fromEntries(
+        Object.entries(value as Json).map(([name, child]) => [name, withoutLimits(child as Json)]),
+      );
     } else if (key === "items") {
       out[key] = withoutLimits(value as Json);
     } else if (key === "anyOf") {

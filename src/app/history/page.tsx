@@ -21,7 +21,9 @@ export default async function HistoryPage() {
     <div className="mx-auto w-full max-w-4xl px-5 pb-20 sm:px-8">
       <header className="flex items-center justify-between py-6">
         <Brand />
-        <Link href="/" className="rounded-xl bg-pine px-5 py-2.5 font-semibold text-white hover:bg-pine-deep">New interview</Link>
+        <Link href="/" className="rounded-xl bg-pine px-5 py-2.5 font-semibold text-white hover:bg-pine-deep">
+          New interview
+        </Link>
       </header>
       <main className="space-y-10 pt-4">
         <div>
@@ -35,7 +37,10 @@ export default async function HistoryPage() {
           </section>
         )}
         {sessions.length ? (
-          <InterviewList sessions={sessions} action={(s) => <DeleteButton sessionId={s.id} name={roleName(s.position)} />} />
+          <InterviewList
+            sessions={sessions}
+            action={(s) => <DeleteButton sessionId={s.id} name={roleName(s.position)} />}
+          />
         ) : (
           <p className="text-muted">You haven&apos;t done an interview yet.</p>
         )}

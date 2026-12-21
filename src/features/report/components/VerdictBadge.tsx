@@ -10,8 +10,19 @@ const STYLES: Record<VerdictBand, { className: string; icon: string }> = {
 export function VerdictBadge({ band, large = false }: { band: VerdictBand; large?: boolean }) {
   const { className, icon } = STYLES[band];
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full font-semibold whitespace-nowrap ${className} ${large ? "px-4 py-1.5 text-lg" : "px-2.5 py-0.5 text-sm"}`}>
-      <svg viewBox="0 0 16 16" className={large ? "size-5" : "size-4"} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full font-semibold whitespace-nowrap ${className} ${large ? "px-4 py-1.5 text-lg" : "px-2.5 py-0.5 text-sm"}`}
+    >
+      <svg
+        viewBox="0 0 16 16"
+        className={large ? "size-5" : "size-4"}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
         <path d={icon} />
       </svg>
       {band}

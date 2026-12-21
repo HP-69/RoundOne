@@ -9,7 +9,9 @@ export function Scorecard({ profile }: { profile: RoleProfile }) {
 
   return (
     <section aria-labelledby="scorecard" className="rounded-2xl border border-room-line bg-room-raised p-6 sm:p-8">
-      <h2 id="scorecard" className="font-display text-2xl font-bold tracking-tight">What this job needs</h2>
+      <h2 id="scorecard" className="font-display text-2xl font-bold tracking-tight">
+        What this job needs
+      </h2>
       <p className="mt-2 leading-relaxed text-room-muted">{profile.summary}</p>
       {groups.map(({ title, items }) => (
         <div key={title} className="mt-6">

@@ -29,7 +29,10 @@ function skippedEvaluation(topic: Topic): { rubric: Rubric; model: string } {
   return {
     model: "rule: skipped",
     rubric: {
-      depthScore: 1, accuracyScore: 1, clarityScore: 1, tradeoffsScore: 1,
+      depthScore: 1,
+      accuracyScore: 1,
+      clarityScore: 1,
+      tradeoffsScore: 1,
       evidenceQuote: "",
       feedback: "You skipped this question. In a real interview, say what you do know and reason from there.",
       strongerAnswer: topic.focus,
@@ -88,7 +91,11 @@ export function createNodes(llm: InterviewLlm) {
 
     async interviewerNode(state: InterviewStateType): Promise<Update> {
       const lastEvaluation = state.evaluations.at(-1) ?? null;
-      const mode = lastEvaluation ? (lastEvaluation.nextAction === "follow_up" ? "follow_up" : "next_topic") : "opening";
+      const mode = lastEvaluation
+        ? lastEvaluation.nextAction === "follow_up"
+          ? "follow_up"
+          : "next_topic"
+        : "opening";
       const next = {
         topicIndex: mode === "next_topic" ? state.topicIndex + 1 : state.topicIndex,
         followUpCount: mode === "follow_up" ? state.followUpCount + 1 : 0,
@@ -107,7 +114,9 @@ export function createNodes(llm: InterviewLlm) {
 
     async reportGenerator(state: InterviewStateType): Promise<Update> {
       const score = overallScore(state.evaluations);
-      const synthesis = reportSynthesisSchema.parse(await llm.synthesizeReport({ ...state, ...job(state), overallScore: score }));
+      const synthesis = reportSynthesisSchema.parse(
+        await llm.synthesizeReport({ ...state, ...job(state), overallScore: score }),
+      );
       return {
         report: finalReportSchema.parse({
           ...synthesis,

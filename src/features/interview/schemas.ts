@@ -21,7 +21,12 @@ export type QuestionKind = keyof typeof QUESTION_KINDS;
 
 export const topicSchema = z.object({
   title: z.string().trim().min(1).max(120).describe("Short topic name, 2 to 6 words"),
-  skill: z.string().trim().min(1).max(60).describe("The requirement this tests, copied exactly from the requirements list"),
+  skill: z
+    .string()
+    .trim()
+    .min(1)
+    .max(60)
+    .describe("The requirement this tests, copied exactly from the requirements list"),
   kind: z.enum(Object.keys(QUESTION_KINDS) as [QuestionKind, ...QuestionKind[]]),
   focus: z.string().trim().min(1).max(400).describe("What a strong answer at this level should cover"),
   reason: z.string().trim().min(1).max(240).describe("One sentence on why someone hiring for this job would ask it"),
@@ -40,8 +45,18 @@ export const rubricSchema = z.object({
     .string()
     .max(600)
     .describe("Exact contiguous span copied verbatim from the answer, or an empty string if nothing is worth citing"),
-  feedback: z.string().trim().min(1).max(900).describe("Two or three sentences of coaching addressed to the candidate as 'you'"),
-  strongerAnswer: z.string().trim().min(1).max(900).describe("Two or three sentences on what a strong answer for this job would have covered"),
+  feedback: z
+    .string()
+    .trim()
+    .min(1)
+    .max(900)
+    .describe("Two or three sentences of coaching addressed to the candidate as 'you'"),
+  strongerAnswer: z
+    .string()
+    .trim()
+    .min(1)
+    .max(900)
+    .describe("Two or three sentences on what a strong answer for this job would have covered"),
 });
 export type Rubric = z.infer<typeof rubricSchema>;
 

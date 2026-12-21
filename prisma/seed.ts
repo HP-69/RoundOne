@@ -24,7 +24,10 @@ async function main() {
         sessionId: session.id,
         questionId: session.messages.at(-1)!.id,
         answer,
-        speech: { durationMs: countWords(answer) * (400 + (turn % 3) * 40), responseLatencyMs: 1100 + (turn % 4) * 450 },
+        speech: {
+          durationMs: countWords(answer) * (400 + (turn % 3) * 40),
+          responseLatencyMs: 1100 + (turn % 4) * 450,
+        },
       },
       SEEDER,
       llm,

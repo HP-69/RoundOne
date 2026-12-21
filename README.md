@@ -1,45 +1,56 @@
 # Verdict
 
-Practise technical interviews out loud. Verdict asks about five topics, follows up when an answer is thin, and
-produces a scored report that quotes what you actually said.
+A mock interviewer for the job you are applying for. Paste the posting and your resume. Verdict works out what the
+job needs, interviews you on it out loud, follows up when an answer is thin, and shows how you measure up to each
+requirement, quoting what you said.
+
+- **Questions come from the job.** Every topic tests a requirement taken from the posting, must-haves first.
+- **Four rounds:** technical, system design, algorithms and behavioural, at four levels.
+- **Voice or typing,** with live transcription, speaking pace, filler words and response time.
+- **Evidence for every score,** coaching, and what a stronger answer would cover.
+- **Targeted practice** on your weakest requirements, with new questions and a score trend.
+- **Runs on free tiers:** Gemini Flash-Lite, with Groq as automatic backup.
 
 ## Setup
 
-Needs Node 22.12+ and a local PostgreSQL (`brew install postgresql && brew services start postgresql`).
+Needs Node 22.18+ (or 24+) and PostgreSQL (`brew install postgresql && brew services start postgresql`).
 
 ```sh
 npm install
-cp .env.example .env     # then set your username and keys
+cp .env.example .env     # set your database username and API keys
 createdb verdict
 npm run db:migrate
+npm run db:seed          # optional: adds a sample report
 npm run dev
 ```
 
-| Variable | Needed for |
-| --- | --- |
-| `DATABASE_URL` | Everything |
-| `GEMINI_API_KEY` or `GROQ_API_KEY` | Questions, scoring and reports. Both have free tiers; with both set, Groq takes over when Gemini fails. |
-| `DEEPGRAM_API_KEY` | Voice answers. Without it, interviews use text. The key needs Member permission or higher. |
-| `LLM_PROVIDERS="scripted"` | Trying the app with no AI key: fixed questions, keyword scoring, labelled as demo mode |
+| Variable                            | Needed for                                                                                 |
+| ----------------------------------- | ------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`                      | Everything                                                                                 |
+| `GEMINI_API_KEY` and `GROQ_API_KEY` | Role analysis, questions and scoring. One is enough; with both, each covers for the other. |
+| `DEEPGRAM_API_KEY`                  | Voice answers. The key needs Member permission or higher.                                  |
+| `LLM_PROVIDERS="scripted"`          | Trying the app with no AI key: keyword scoring, labelled as demo mode                      |
 
-## How it works
+`.env.example` lists the rest.
 
-```
-contextLoader -> interviewerNode -> (wait for answer) -> rubricEvaluator
-                       ^                                      |
-                       |-- follow_up: depth < 3, under 2 follow-ups
-                       |-- next_topic: topics remain          |
-                                                    finish -> reportGenerator
-```
+## Development
 
-Gemini writes questions, scores answers and summarises. Everything countable is computed in TypeScript: routing,
-averages, pace, filler words and response time.
+| Command                                               | What it does                                                        |
+| ----------------------------------------------------- | ------------------------------------------------------------------- |
+| `npm test`                                            | Unit tests: no network, no database                                 |
+| `npm run test:integration`                            | Service tests on a separate database (`createdb verdict_test`)      |
+| `npm run build && npm run test:e2e`                   | Browser tests on the production build, using your installed Chrome  |
+| `npm run eval`                                        | Ten sample interviews in demo mode; add `-- --live` for real models |
+| `npm run typecheck`, `npm run lint`, `npm run format` | Static checks                                                       |
 
-## Checks
+[docs/architecture.md](docs/architecture.md) explains how it fits together, the security model and known limits.
+[docs/decisions](docs/decisions) records why.
 
-```sh
-npm run typecheck && npm run lint && npm test && npm run build
-```
+## Deploying
 
-There is no sign-in: anyone who can reach the server can open any interview and spend your API credit. Run it
-locally, or put authentication in front before deploying it.
+Run `npm run db:migrate`, then `npm run build` and `npm start`. Instances share no state except Postgres, so you can
+run several. Point the load balancer at `/api/health`, serve over HTTPS (browsers require it for the microphone), and
+set `TRUST_PROXY=true` if your proxy appends to `X-Forwarded-For`.
+
+Visitors are told apart by an anonymous cookie, not an account. Add sign-in if interviews should follow people across
+devices or if the site should not be open to everyone.

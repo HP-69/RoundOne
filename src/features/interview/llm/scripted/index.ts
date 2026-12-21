@@ -10,7 +10,8 @@ import { readRole } from "./roleReader";
  * Scores come from keyword coverage and answer length, so they are repeatable but shallow.
  */
 
-const TRADEOFF_WORDS = /\b(trade-?offs?|however|depends|whereas|downside|cost|instead|alternatively|but|although|versus)\b/gi;
+const TRADEOFF_WORDS =
+  /\b(trade-?offs?|however|depends|whereas|downside|cost|instead|alternatively|but|although|versus)\b/gi;
 
 const clamp = (value: number) => Math.max(1, Math.min(5, Math.round(value)));
 
@@ -73,12 +74,17 @@ export function createScriptedLlm(): InterviewLlm {
 
     async askQuestion({ position, practice, mode, topic, transcript }) {
       const { question, probe } = scriptedTopic(topic.skill);
-      const earlier = [...(practice?.previousQuestions ?? []), ...transcript.filter((l) => l.role === "AI").map((l) => l.content)];
+      const earlier = [
+        ...(practice?.previousQuestions ?? []),
+        ...transcript.filter((l) => l.role === "AI").map((l) => l.content),
+      ];
       const asked = (text: string) => earlier.some((q) => q.includes(text));
       const anotherAngle = `When would you choose not to use what you know about ${topic.skill}, and what would you do instead?`;
       if (mode === "follow_up" && !asked(probe)) return `Let's stay on that a little longer. ${probe}`;
-      if (mode === "follow_up") return "Can you make that concrete? Give me one real example, and tell me what could go wrong with it.";
-      if (mode === "opening") return `Hi, thanks for joining me to talk about the ${position.title} role. Let's start with ${topic.skill}. ${asked(question) ? anotherAngle : question}`;
+      if (mode === "follow_up")
+        return "Can you make that concrete? Give me one real example, and tell me what could go wrong with it.";
+      if (mode === "opening")
+        return `Hi, thanks for joining me to talk about the ${position.title} role. Let's start with ${topic.skill}. ${asked(question) ? anotherAngle : question}`;
       // More topics than requirements: come back to the skill from another angle.
       if (asked(question)) return `Let's go back to ${topic.skill}. ${anotherAngle}`;
       return `Thanks. Let's move on to ${topic.skill}. ${question}`;
@@ -100,7 +106,9 @@ export function createScriptedLlm(): InterviewLlm {
         ],
         weakAreas: [
           `${worst.label} held the score back, averaging ${averages[worst.key]} out of 5.`,
-          ...(topics.length > 1 ? [`${bottom.topic} was your weakest topic, averaging ${bottom.average} out of 5.`] : []),
+          ...(topics.length > 1
+            ? [`${bottom.topic} was your weakest topic, averaging ${bottom.average} out of 5.`]
+            : []),
         ],
         nextSteps: [
           `Revisit ${bottom.topic} and practise explaining the mechanism out loud in under two minutes.`,

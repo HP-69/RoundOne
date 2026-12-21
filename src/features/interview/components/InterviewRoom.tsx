@@ -16,7 +16,13 @@ import { BrowserSpeechOutput } from "@/features/voice/speechOutput";
 
 type Asked = { questionId: string; endedAt: number };
 
-export function InterviewRoom({ initialSession, voiceAvailable }: { initialSession: SessionView; voiceAvailable: boolean }) {
+export function InterviewRoom({
+  initialSession,
+  voiceAvailable,
+}: {
+  initialSession: SessionView;
+  voiceAvailable: boolean;
+}) {
   const router = useRouter();
   const [session, setSession] = useState(initialSession);
   const [joined, setJoined] = useState(false);
@@ -84,7 +90,9 @@ export function InterviewRoom({ initialSession, voiceAvailable }: { initialSessi
     setMode("text");
     setLive(null);
     setDraft((current) => current || heard);
-    setNotice(reason ? `${reason} You can keep going by typing.${heard ? " What we heard so far is below." : ""}` : null);
+    setNotice(
+      reason ? `${reason} You can keep going by typing.${heard ? " What we heard so far is below." : ""}` : null,
+    );
   }
 
   function repeatQuestion() {
@@ -104,7 +112,11 @@ export function InterviewRoom({ initialSession, voiceAvailable }: { initialSessi
         <Brand />
         {joined && (
           <div className="flex items-center gap-2">
-            <button onClick={toggleReadAloud} aria-pressed={readAloud} className="rounded-lg px-3 py-2 text-sm font-semibold hover:bg-room-raised">
+            <button
+              onClick={toggleReadAloud}
+              aria-pressed={readAloud}
+              className="rounded-lg px-3 py-2 text-sm font-semibold hover:bg-room-raised"
+            >
               <span className="sm:hidden">{readAloud ? "Sound on" : "Sound off"}</span>
               <span className="hidden sm:inline">{readAloud ? "Reading aloud: on" : "Reading aloud: off"}</span>
             </button>
@@ -140,33 +152,59 @@ export function InterviewRoom({ initialSession, voiceAvailable }: { initialSessi
                 <span className={`size-2.5 rounded-full bg-mint ${speaking ? "animate-breathe" : "opacity-40"}`} />
                 {speaking ? "Interviewer is speaking" : roleName(session.position)}
               </p>
-              <h1 aria-live="polite" className="font-display text-2xl leading-snug font-semibold sm:text-4xl sm:leading-tight">
+              <h1
+                aria-live="polite"
+                className="font-display text-2xl leading-snug font-semibold sm:text-4xl sm:leading-tight"
+              >
                 {question.content}
               </h1>
               {submitting === null && (
                 <div className="mt-5 flex gap-2">
                   {/* Hidden once they have started speaking: repeating restarts the recording. */}
-                  {readAloud && !speaking && !live && <QuietButton onClick={repeatQuestion}>Repeat question</QuietButton>}
-                  <QuietButton onClick={() => submit({ action: "skip", sessionId: session.id, questionId: question.id })}>Skip question</QuietButton>
+                  {readAloud && !speaking && !live && (
+                    <QuietButton onClick={repeatQuestion}>Repeat question</QuietButton>
+                  )}
+                  <QuietButton
+                    onClick={() => submit({ action: "skip", sessionId: session.id, questionId: question.id })}
+                  >
+                    Skip question
+                  </QuietButton>
                 </div>
               )}
             </div>
 
             <div className="mt-auto w-full max-w-3xl">
-              {notice && <p role="status" className="mb-4 rounded-lg bg-marker px-4 py-3 text-sm text-ink">{notice}</p>}
+              {notice && (
+                <p role="status" className="mb-4 rounded-lg bg-marker px-4 py-3 text-sm text-ink">
+                  {notice}
+                </p>
+              )}
               {failed && (
-                <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-red-100 px-4 py-3 text-sm text-red-900">
+                <div
+                  role="alert"
+                  className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-red-100 px-4 py-3 text-sm text-red-900"
+                >
                   <p>
                     {failed.message}
                     {failed.request.action === "answer" && " Your answer is still here."}
                   </p>
-                  <button onClick={() => submit(failed.request)} className="rounded-md bg-red-900 px-3 py-1.5 font-semibold text-white">Try again</button>
+                  <button
+                    onClick={() => submit(failed.request)}
+                    className="rounded-md bg-red-900 px-3 py-1.5 font-semibold text-white"
+                  >
+                    Try again
+                  </button>
                 </div>
               )}
 
               {mode === "text" ? (
                 <>
-                  <TextAnswer value={draft} onChange={setDraft} submitting={submitting !== null} onSubmit={() => answer(draft)} />
+                  <TextAnswer
+                    value={draft}
+                    onChange={setDraft}
+                    submitting={submitting !== null}
+                    onSubmit={() => answer(draft)}
+                  />
                   {voiceAvailable && submitting === null && (
                     <button
                       onClick={() => {
@@ -184,11 +222,16 @@ export function InterviewRoom({ initialSession, voiceAvailable }: { initialSessi
                   )}
                 </>
               ) : speaking ? (
-                <button onClick={() => speaker.stop()} className="rounded-xl border border-room-line px-6 py-3.5 font-semibold hover:bg-room-raised">
+                <button
+                  onClick={() => speaker.stop()}
+                  className="rounded-xl border border-room-line px-6 py-3.5 font-semibold hover:bg-room-raised"
+                >
                   Skip to answering
                 </button>
               ) : failed?.request.action === "answer" ? null : submitting === "end" || submitting === "skip" ? (
-                <p role="status" className="text-room-muted">{submitting === "end" ? "Writing your report…" : "Moving on…"}</p>
+                <p role="status" className="text-room-muted">
+                  {submitting === "end" ? "Writing your report…" : "Moving on…"}
+                </p>
               ) : (
                 <VoiceRecorder
                   key={question.id}
@@ -216,7 +259,10 @@ export function InterviewRoom({ initialSession, voiceAvailable }: { initialSessi
 
 function QuietButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} className="rounded-lg border border-room-line px-3.5 py-2 text-sm font-semibold text-room-muted transition-colors hover:bg-room-raised hover:text-room-text">
+    <button
+      onClick={onClick}
+      className="rounded-lg border border-room-line px-3.5 py-2 text-sm font-semibold text-room-muted transition-colors hover:bg-room-raised hover:text-room-text"
+    >
       {children}
     </button>
   );

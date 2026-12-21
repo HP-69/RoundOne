@@ -2,14 +2,15 @@
 
 # Verdict
 
-Voice-first mock technical interviewer. Next.js App Router, LangGraph, Gemini, Deepgram, Postgres via Prisma.
+Mock interviewer for a specific job: every question tests a requirement from the posting. Next.js App Router, LangGraph, Gemini, Deepgram, Postgres via Prisma.
 
 ## Commands
 
 - `npm run dev` / `npm run build` / `npm start`
-- `npm run typecheck`, `npm run lint`, `npm test`
-- `npm run db:migrate` applies migrations, `npm run db:seed` adds a finished sample interview
-- `npm run eval` runs the 10 sample transcripts through the graph (`-- --live` uses Gemini)
+- `npm run typecheck`, `npm run lint`, `npm run format`
+- `npm test` (unit), `npm run test:integration` (needs `createdb verdict_test`), `npm run test:e2e` (build first)
+- `npm run db:migrate`, `npm run db:seed`
+- `npm run eval` runs 10 sample interviews (`-- --live` uses real models and quota)
 
 Setup is in README.md. Postgres runs locally. Do not add Docker to this project.
 
@@ -19,11 +20,12 @@ Setup is in README.md. Postgres runs locally. Do not add Docker to this project.
 src/app/            Routes only: parse input, call a feature, render
 src/features/       One folder per product area; owns its schemas, domain rules, server code and components
   interview/        domain (pure rules), graph (LangGraph), llm (port and adapters), server, components
-  position/ report/ voice/
-src/server/         Infrastructure with no product knowledge: config, db, http, llm providers, speech
+  position/         job catalog, role profile, resume text
+  report/ history/ voice/
+src/server/         Infrastructure with no product knowledge: config, db, http, llm providers, logging, speech
 src/shared/         UI and helpers used by more than one feature
 src/evals/          Sample interviews and their runner
-tests/unit/         No network, no database
+tests/              unit (no network or database), integration (Postgres), e2e (Playwright)
 ```
 
 Imports point one way: `app -> features -> server, shared`. `server` and `shared` never import from `features`.
@@ -37,8 +39,12 @@ Files under a `domain` folder are pure: no I/O, no framework imports.
   is an optimistic lock against double submits.
 - **Routing is code, not model output.** `decideNextAction` in `features/interview/domain/scoring.ts` is the only place that chooses
   follow_up, next_topic or finish. Scores, WPM, filler counts and latency are also computed in TypeScript.
-- **All model access goes through `InterviewLlm`** (`features/interview/llm/port.ts`). `gemini.ts` is
-  the real one, `scripted.ts` is the offline demo and test implementation. Never fall back from one to the other silently.
+- **All model access goes through `InterviewLlm`** (`features/interview/llm/port.ts`). `aiInterviewer.ts` holds the prompts, `scripted/` is the offline demo and test
+  implementation. Never fall back from one to the other silently.
+- **Every topic tests a requirement** in the role profile. `planProblem` and `alignTopics` in
+  `features/position/domain/roleProfile.ts` enforce it.
+- **Interviews belong to a visitor.** Every service call takes the visitor id; someone else's interview is a 404.
+- **Never log what a candidate wrote or said,** or their resume or posting.
 - **Every model output is parsed with Zod**, and `evidenceQuote` must be found in the answer (`shared/lib/evidence.ts`)
   or it is dropped.
 - **`DEEPGRAM_API_KEY` stays on the server.** The browser only gets a 30-second token from `/api/deepgram/token`.

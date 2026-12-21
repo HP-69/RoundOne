@@ -40,7 +40,16 @@ export function SetupForm() {
   return (
     <form onSubmit={submit} className="space-y-9">
       <div className="grid gap-5 sm:grid-cols-[3fr_2fr]">
-        <TextField label="Job title" value={title} onChange={setTitle} suggestions={Object.keys(POSITIONS)} minLength={2} maxLength={100} required placeholder="Backend Engineer" />
+        <TextField
+          label="Job title"
+          value={title}
+          onChange={setTitle}
+          suggestions={Object.keys(POSITIONS)}
+          minLength={2}
+          maxLength={100}
+          required
+          placeholder="Backend Engineer"
+        />
         <TextField label="Company" optional value={company} onChange={setCompany} maxLength={100} />
       </div>
 
@@ -64,18 +73,38 @@ export function SetupForm() {
         rows={4}
       />
 
-      <ChoiceCards legend="Level" name="level" value={level} onChange={setLevel} options={LEVELS} columns="grid-cols-2 sm:grid-cols-4" />
-      <ChoiceCards legend="Round" name="round" value={round} onChange={setRound} options={ROUNDS} columns="grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-4" />
+      <ChoiceCards
+        legend="Level"
+        name="level"
+        value={level}
+        onChange={setLevel}
+        options={LEVELS}
+        columns="grid-cols-2 sm:grid-cols-4"
+      />
+      <ChoiceCards
+        legend="Round"
+        name="round"
+        value={round}
+        onChange={setRound}
+        options={ROUNDS}
+        columns="grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-4"
+      />
       <ChoiceCards
         legend="Length"
         name="length"
         value={String(topicCount)}
         onChange={(value) => setTopicCount(Number(value) as typeof topicCount)}
-        options={Object.fromEntries(TOPIC_COUNTS.map((n) => [n, { label: `${n} topics`, blurb: `About ${n * MINUTES_PER_TOPIC} min` }]))}
+        options={Object.fromEntries(
+          TOPIC_COUNTS.map((n) => [n, { label: `${n} topics`, blurb: `About ${n * MINUTES_PER_TOPIC} min` }]),
+        )}
         columns="grid-cols-3"
       />
 
-      {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm whitespace-pre-line text-red-800">{error}</p>}
+      {error && (
+        <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm whitespace-pre-line text-red-800">
+          {error}
+        </p>
+      )}
 
       <button
         type="submit"
