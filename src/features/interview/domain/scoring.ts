@@ -1,11 +1,6 @@
 import type { Round } from "@/features/position/catalog";
-import {
-  MAX_FOLLOW_UPS,
-  VERDICT_BANDS,
-  type NextAction,
-  type Rubric,
-  type VerdictBand,
-} from "@/features/interview/schemas";
+import { nextStep, type Asked, type Step } from "@/features/interview/domain/depth";
+import { VERDICT_BANDS, type NextAction, type Rubric, type VerdictBand } from "@/features/interview/schemas";
 
 export const COMPETENCIES = [
   { key: "depthScore", label: "Technical depth" },
@@ -43,17 +38,19 @@ export function overallScore(evaluations: Scores[]): number {
   return round1(mean(evaluations.flatMap((e) => COMPETENCIES.map((c) => e[c.key]))));
 }
 
+export type Decision = Step | { action: Extract<NextAction, "next_topic" | "finish"> };
+
+/** The only place that chooses what happens after an answer. */
 export function decideNextAction(input: {
-  depthScore: number;
-  followUpCount: number;
+  /** Answers on the current topic, oldest first, including the one just given. */
+  asked: Asked[];
   topicIndex: number;
   topicCount: number;
   skipped?: boolean;
-}): NextAction {
+}): Decision {
   // Someone who skipped has said they have nothing to add, so probing further is pointless.
-  if (!input.skipped && input.depthScore < 3 && input.followUpCount < MAX_FOLLOW_UPS) return "follow_up";
-  if (input.topicIndex < input.topicCount - 1) return "next_topic";
-  return "finish";
+  const step = input.skipped ? null : nextStep(input.asked);
+  return step ?? { action: input.topicIndex < input.topicCount - 1 ? "next_topic" : "finish" };
 }
 
 export function bandForScore(score: number): VerdictBand {

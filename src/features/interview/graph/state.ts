@@ -1,10 +1,12 @@
 import { Annotation } from "@langchain/langgraph";
-import type { Practice, TranscriptLine } from "@/features/interview/llm/port";
-import type { Evaluation, FinalReportData, Topic } from "@/features/interview/schemas";
+import type { Practice, QuestionInput, TranscriptLine } from "@/features/interview/llm/port";
+import type { Difficulty, Evaluation, FinalReportData, Topic } from "@/features/interview/schemas";
 import type { Position, RoleProfile } from "@/features/position/schemas";
 import type { AnswerTelemetry } from "@/features/interview/domain/telemetry";
 
 export type CandidateAnswer = { content: string; telemetry: AnswerTelemetry; skipped?: boolean };
+
+export type NextQuestion = { mode: QuestionInput["mode"]; difficulty: Difficulty };
 
 const append = <T>() => Annotation<T[]>({ reducer: (current, update) => current.concat(update), default: () => [] });
 
@@ -22,6 +24,14 @@ export const InterviewState = Annotation.Root({
   topics: Annotation<Topic[]>,
   topicIndex: Annotation<number>,
   followUpCount: Annotation<number>,
+  /** How hard the question now being answered is. */
+  difficulty: Annotation<Difficulty>,
+  /** How many times that question has been reworded. */
+  clarifications: Annotation<number>,
+  /** False until the candidate has introduced themselves. */
+  introduced: Annotation<boolean>,
+  /** What to ask next, decided by rubricEvaluator. Never persisted. */
+  next: Annotation<NextQuestion | null>,
 
   transcript: append<TranscriptLine>(),
   evaluations: append<Evaluation>(),

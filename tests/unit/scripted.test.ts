@@ -19,6 +19,19 @@ const position = positionInputSchema.parse({
   resume: "Built ledgers in Go.\nLed JavaScript training.",
 });
 
+it.each([
+  ["Sorry, could you rephrase that?", true],
+  ["What do you mean by delivery guarantees?", true],
+  ["Honestly, I am not sure.", false],
+  ["I'd make the consumer idempotent.", false],
+])("%s -> clarification: %s", async (answer, clarification) => {
+  const llm = createScriptedLlm();
+  const profile = await llm.analyseRole(position);
+  const [topic] = await llm.planTopics({ position, profile, practice: null, topicCount: 3 });
+  const input = { position, profile, practice: null, topic, difficulty: 1 as const, question: "q", transcript: [] };
+  await expect(llm.evaluate({ ...input, answer })).resolves.toMatchObject({ clarification });
+});
+
 describe("demo role reader", () => {
   it("reads skills, importance and evidence from the posting and resume", async () => {
     const raw = await createScriptedLlm().analyseRole(position);
@@ -52,6 +65,7 @@ describe("demo role reader", () => {
       practice: null,
       mode: "opening",
       topic: topics[0],
+      difficulty: 1,
       lastEvaluation: null,
       transcript: [],
     });
@@ -64,7 +78,16 @@ describe("demo role reader", () => {
     const profile = verifyProfile(await llm.analyseRole(position), position);
     const first = await llm.planTopics({ position, profile, practice: null, topicCount: 3 });
     const ask = (practice: { skills: string[]; previousQuestions: string[] } | null, topic = first[2]) =>
-      llm.askQuestion({ position, profile, practice, mode: "opening", topic, lastEvaluation: null, transcript: [] });
+      llm.askQuestion({
+        position,
+        profile,
+        practice,
+        mode: "opening",
+        topic,
+        difficulty: 2,
+        lastEvaluation: null,
+        transcript: [],
+      });
     const practice = { skills: ["Kafka", "Go"], previousQuestions: [await ask(null)] };
 
     const retry = await llm.planTopics({ position, profile, practice, topicCount: 3 });

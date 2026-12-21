@@ -48,15 +48,15 @@ export function rubric(depthScore: number, overrides: Partial<Rubric> = {}): Rub
 
 /** LLM that replays depth scores in order and records every question it was asked for. */
 export function fakeLlm(depths: number[], overrides: Partial<InterviewLlm> = {}) {
-  const asked: { mode: string; topic: string }[] = [];
+  const asked: { mode: string; topic: string; difficulty: number }[] = [];
   let turn = 0;
   const llm: InterviewLlm = {
     name: "fake",
     analyseRole: async () => PROFILE,
     planTopics: async () => TOPICS,
-    evaluate: async () => ({ rubric: rubric(depths[turn++]), model: "fake" }),
-    askQuestion: async ({ mode, topic }) => {
-      asked.push({ mode, topic: topic.title });
+    evaluate: async () => ({ clarification: false, rubric: rubric(depths[turn++]), model: "fake" }),
+    askQuestion: async ({ mode, topic, difficulty }) => {
+      asked.push({ mode, topic: topic.title, difficulty });
       return `${mode} ${topic.title}?`;
     },
     synthesizeReport: async () => SYNTHESIS,
