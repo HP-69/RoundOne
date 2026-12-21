@@ -9,6 +9,7 @@ import { assessRoleFit, skillsToPractise } from "@/features/report/domain/roleFi
 import type { InterviewLlm, Practice } from "@/features/interview/llm/port";
 import { getInterviewer } from "@/features/interview/llm";
 import {
+  difficultySchema,
   evaluationSchema,
   topicSchema,
   type FinalReportData,
@@ -67,6 +68,8 @@ function toView(row: SessionRow): SessionView {
     topics: z.array(topicSchema).parse(row.topics),
     topicIndex: row.topicIndex,
     followUpCount: row.followUpCount,
+    difficulty: difficultySchema.parse(row.difficulty),
+    introduced: row.introduced,
     createdAt: row.createdAt.toISOString(),
     completedAt: row.completedAt?.toISOString() ?? null,
     messages: row.messages.map((m) => ({
@@ -92,6 +95,7 @@ function toView(row: SessionRow): SessionView {
       feedback: e.feedback,
       strongerAnswer: e.strongerAnswer,
       evaluatedBy: e.evaluatedBy,
+      difficulty: difficultySchema.parse(e.difficulty),
       nextAction: e.nextAction,
     })),
     report: row.report && {
@@ -190,6 +194,8 @@ export async function practiseAgain(
     profile: toView(row).roleProfile,
     topicCount: row.maxTopics,
     practice: practiceFrom(row),
+    // They introduced themselves last time.
+    introduced: true,
   });
   return createSession(state, visitor, llm, row.id);
 }
@@ -223,6 +229,8 @@ async function createSession(state: InterviewStateType, visitor: string, llm: In
       topics: state.topics,
       currentTopic: state.topics[0].title,
       maxTopics: topicCount,
+      introduced: state.introduced,
+      difficulty: state.difficulty,
       messages: { create: { role: "AI", sequence: 0, ...aiMessage(state) } },
     },
     include: sessionInclude,
@@ -265,7 +273,7 @@ export async function takeTurn(
       telemetry: { wordCount: 0, fillerWordCount: 0, durationMs: null, responseLatencyMs: null },
     });
   } else if (row.evaluations.length === 0) {
-    throw new ApiError(409, "Answer at least one question before asking for a report");
+    throw new ApiError(409, "Answer at least one question after your introduction before asking for a report");
   }
 
   const view = toView(row);
@@ -278,6 +286,9 @@ export async function takeTurn(
     topics: view.topics,
     topicIndex: row.topicIndex,
     followUpCount: row.followUpCount,
+    difficulty: view.difficulty,
+    clarifications: row.clarifications,
+    introduced: row.introduced,
     transcript: view.messages.map(({ role, content }) => ({ role, content })),
     evaluations: view.evaluations.map((e) => evaluationSchema.parse(e)),
     telemetry: view.messages.filter((m) => m.role === "CANDIDATE"),
@@ -303,6 +314,9 @@ async function persistTurn(
         version: { increment: 1 },
         topicIndex: state.topicIndex,
         followUpCount: state.followUpCount,
+        difficulty: state.difficulty,
+        clarifications: state.clarifications,
+        introduced: state.introduced,
         currentTopic: state.topics[state.topicIndex].title,
         ...(state.report && { status: "COMPLETED", completedAt: new Date() }),
       },
@@ -310,6 +324,8 @@ async function persistTurn(
     if (claimed.count === 0) throw new ApiError(409, "This question was already answered");
 
     if (answer) {
+      // Introductions and requests to reword a question are kept but not scored.
+      const evaluation = state.evaluations[row.evaluations.length];
       await tx.message.create({
         data: {
           sessionId: row.id,
@@ -318,7 +334,7 @@ async function persistTurn(
           content: answer.content,
           skipped: answer.skipped ?? false,
           ...answer.telemetry,
-          evaluation: { create: { sessionId: row.id, ...state.evaluations.at(-1)! } },
+          ...(evaluation && { evaluation: { create: { sessionId: row.id, ...evaluation } } }),
         },
       });
     }

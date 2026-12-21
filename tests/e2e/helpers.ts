@@ -18,6 +18,7 @@ export async function startInterview(page: Page, options: { mode: "voice" | "typ
   // Speech synthesis has no voices in headless Chrome, so skip waiting for it.
   await page.getByLabel("Read questions aloud").uncheck();
   await page.getByRole("button", { name: "Begin" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("about yourself");
 }
 
 /** Fails the test on uncaught errors and on anything the content security policy blocks. */
@@ -36,4 +37,10 @@ export async function skipToReport(page: Page) {
     await page.getByRole("button", { name: "Skip question" }).click();
     await expect(page.getByRole("heading", { level: 1 })).not.toHaveText(question!);
   }
+}
+
+export async function introduceYourself(page: Page) {
+  await page.getByLabel("Your answer").fill("I have built payment systems for five years.");
+  await page.getByRole("button", { name: "Send answer" }).click();
+  await expect(page.getByText("Topic 1 of 3")).toBeVisible();
 }
