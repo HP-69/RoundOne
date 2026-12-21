@@ -123,7 +123,7 @@ export function InterviewRoom({
             <button
               onClick={() => submit({ action: "end", sessionId: session.id })}
               disabled={submitting !== null || session.evaluations.length === 0}
-              title={session.evaluations.length === 0 ? "Answer one question first" : undefined}
+              title={session.evaluations.length === 0 ? "Answer a question after your introduction first" : undefined}
               className="rounded-lg border border-room-line px-4 py-2 text-sm font-semibold hover:bg-room-raised disabled:opacity-40"
             >
               {submitting === "end" ? "Writing report…" : "End interview"}
