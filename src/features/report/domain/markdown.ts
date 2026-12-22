@@ -1,3 +1,4 @@
+import { depthLadder } from "@/features/interview/domain/depth";
 import { competenciesFor } from "@/features/interview/domain/scoring";
 import type { SessionView } from "@/features/interview/schemas";
 import { roleName, roundName } from "@/features/position/format";
@@ -16,7 +17,8 @@ const cell = (text: string) => text.replaceAll("|", "\\|").replaceAll("\n", " ")
 export function reportToMarkdown(session: SessionView): string | null {
   const { report, position } = session;
   if (!report) return null;
-  const fit = assessRoleFit(session.roleProfile, session.evaluations);
+  const fit = assessRoleFit(session.roleProfile, session.evaluations, position.level);
+  const ladder = depthLadder(position.round);
   const speech = [
     report.avgWpm !== null && `${report.avgWpm} words per minute`,
     `${report.totalFillerWords} filler words`,
@@ -27,10 +29,11 @@ export function reportToMarkdown(session: SessionView): string | null {
     `# ${roleName(position)}`,
     `${roundName(position)}, ${session.createdAt.slice(0, 10)}. Scored by ${session.evaluator}.`,
     `**${report.overallScore.toFixed(1)} / 5: ${report.verdictBand}**`,
-    `## Role fit\n\n| Requirement | Importance | Result | Score |\n| --- | --- | --- | --- |\n${fit.requirements
+    ...(report.summary ? [`## How deep your knowledge goes\n\n${report.summary}`] : []),
+    `## Role fit\n\n| Requirement | Importance | Result | Depth reached | Score |\n| --- | --- | --- | --- | --- |\n${fit.requirements
       .map(
         (r) =>
-          `| ${cell(r.skill)} | ${r.importance === "must" ? "Must have" : "Nice to have"} | ${r.status} | ${r.score?.toFixed(1) ?? ""} |`,
+          `| ${cell(r.skill)} | ${r.importance === "must" ? "Must have" : "Nice to have"} | ${r.status} | ${r.depth ? ladder[r.depth].label : ""} | ${r.score?.toFixed(1) ?? ""} |`,
       )
       .join("\n")}`,
     `## What worked\n\n${bullets(report.strengths)}`,
@@ -45,7 +48,7 @@ export function reportToMarkdown(session: SessionView): string | null {
       return [
         `### ${i + 1}. ${question}`,
         quote(answer.content),
-        scores,
+        `${ladder[evaluation.difficulty].label} question. ${scores}`,
         `**Coaching:** ${evaluation.feedback}`,
         `**A stronger answer:** ${evaluation.strongerAnswer}`,
       ].join("\n\n");

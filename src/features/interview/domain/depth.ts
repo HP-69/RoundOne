@@ -59,3 +59,13 @@ export function nextStep(asked: Asked[]): Step | null {
   if (triedAt(difficulty) === 1) return { action: "follow_up", difficulty };
   return canStepDown ? stepDown : null;
 }
+
+/** How deep someone at this level is expected to go. Anything past it is a stretch. */
+export const expectedDepth = (level: Level): Difficulty => (level === "junior" ? 1 : level === "mid" ? 2 : 3);
+
+/** The hardest question they answered well, or 0 if there was none. */
+export const depthReached = (answers: Asked[]): Difficulty | 0 =>
+  answers.reduce<Difficulty | 0>(
+    (deepest, a) => (a.depthScore >= PASSING_DEPTH && a.difficulty > deepest ? a.difficulty : deepest),
+    0,
+  );

@@ -1,8 +1,9 @@
 import { locateQuote } from "@/shared/lib/evidence";
 import type { NextAction } from "@/features/interview/schemas";
 import type { Turn } from "@/features/report/domain/turns";
-import type { Round } from "@/features/position/catalog";
-import { competenciesFor } from "@/features/interview/domain/scoring";
+import type { Level, Round } from "@/features/position/catalog";
+import { depthLadder } from "@/features/interview/domain/depth";
+import { competenciesFor, countedEvaluations } from "@/features/interview/domain/scoring";
 
 const NEXT_LABEL: Record<NextAction, string | null> = {
   follow_up: "Led to a follow-up",
@@ -11,7 +12,10 @@ const NEXT_LABEL: Record<NextAction, string | null> = {
   finish: null,
 };
 
-export function TurnBreakdown({ turns, round }: { turns: Turn[]; round: Round }) {
+export function TurnBreakdown({ turns, round, level }: { turns: Turn[]; round: Round; level: Level }) {
+  const ladder = depthLadder(round);
+  const evaluations = turns.map((t) => t.evaluation);
+  const counted = new Set(countedEvaluations(evaluations, level));
   return (
     <ol className="space-y-5">
       {turns.map(({ question, answer, evaluation }, i) => (
@@ -23,6 +27,8 @@ export function TurnBreakdown({ turns, round }: { turns: Turn[]; round: Round })
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
             <span className="font-semibold text-pine">Q{i + 1}</span>
             <span>{evaluation.topic}</span>
+            <span className="rounded-md bg-line px-2 py-0.5">{ladder[evaluation.difficulty].label}</span>
+            {!counted.has(evaluation) && <span>Stretch question, left out of your score</span>}
             {NEXT_LABEL[evaluation.nextAction] && (
               <span className="rounded-md bg-amber-100 px-2 py-0.5 text-amber-900">
                 {NEXT_LABEL[evaluation.nextAction]}

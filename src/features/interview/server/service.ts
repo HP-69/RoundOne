@@ -104,6 +104,7 @@ function toView(row: SessionRow): SessionView {
     report: row.report && {
       overallScore: row.report.overallScore,
       verdictBand: BAND_FROM_DB[row.report.verdictBand],
+      summary: row.report.summary,
       strengths: stringList.parse(row.report.strengths),
       weakAreas: stringList.parse(row.report.weakAreas),
       nextSteps: stringList.parse(row.report.nextSteps),
@@ -204,8 +205,8 @@ export async function practiseAgain(
 }
 
 function practiceFrom(row: SessionRow): Practice {
-  const { roleProfile, evaluations, messages } = toView(row);
-  const weak = skillsToPractise(assessRoleFit(roleProfile, evaluations));
+  const { roleProfile, evaluations, messages, position } = toView(row);
+  const weak = skillsToPractise(assessRoleFit(roleProfile, evaluations, position.level));
   return {
     // Nothing weak: go round the whole job again.
     skills: weak.length ? weak : roleProfile.requirements.map((r) => r.skill),
