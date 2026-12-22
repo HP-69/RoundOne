@@ -1,0 +1,1 @@
+ALTER TABLE "FinalReport" ADD COLUMN "summary" TEXT NOT NULL DEFAULT '';
