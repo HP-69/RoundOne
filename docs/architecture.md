@@ -8,8 +8,10 @@ flowchart LR
   B -->|role profile| C[contextLoader]
   C -->|topics tied to requirements| D[interviewerNode]
   D -->|question| E((Candidate))
+  E -->|introduction| H[introductionListener]
+  H --> D
   E -->|answer| F[rubricEvaluator]
-  F -->|follow_up or next_topic| D
+  F -->|clarify, follow_up, go_deeper or next_topic| D
   F -->|finish| G[reportGenerator]
 ```
 
@@ -18,9 +20,27 @@ flowchart LR
    dropped. A listed job title with no posting or resume uses the built-in catalog and costs no model call.
 2. **contextLoader** plans topics. Each one names the requirement it tests. Must-haves are covered first; a plan that
    breaks this goes back to the model once, and is then aligned in code.
-3. **interviewerNode** asks one question, given the job, the requirement, and what the resume claims about it.
-4. **rubricEvaluator** scores the answer. Code, not the model, decides what happens next.
-5. **reportGenerator** averages the scores in code and asks the model for the written summary.
+3. **interviewerNode** first asks the candidate to introduce themselves. That reply is never scored; it only shapes
+   later questions. After that it asks one question at a time, given the job, the requirement and the resume.
+4. **rubricEvaluator** scores the answer and words the follow-up. Code, not the model, decides what happens next. A
+   request to reword the question is answered, not scored, up to twice per question.
+5. **reportGenerator** averages the scores in code and asks the model for the written analysis.
+
+## Finding the depth of someone's knowledge
+
+Each topic is a ladder: foundations, applied, advanced (`features/interview/domain/depth.ts`). The interview opens with
+a foundations question. Later topics open at applied, except for juniors. With at most two follow-ups per topic:
+
+| Answer (lower of depth and accuracy) | Next                                                                                |
+| ------------------------------------ | ----------------------------------------------------------------------------------- |
+| 3 or more                            | One rung up, unless that was already asked or this is the top; then leave the topic |
+| 2                                    | A second chance on the same rung, then one rung down                                |
+| 1                                    | One rung down, or a second chance if there is no unasked rung below                 |
+| Skipped                              | Leave the topic                                                                     |
+
+The report shows the highest rung answered well for each requirement. A question beyond what the level expects (junior
+foundations, mid applied, senior and staff advanced) can raise a score but never lower it, because only people who are
+doing well are asked one.
 
 The report scores each requirement from the answers that tested it. "Practise again" starts a new interview for the
 same job with the weakest requirements first, and passes in the earlier questions so they are not repeated.
@@ -42,6 +62,14 @@ in `aiInterviewer.ts`. Providers live on the infrastructure side, in `src/server
 Postgres holds everything. A request loads the session, runs the graph until it needs the candidate, and saves in one
 transaction, so any instance can serve any request. `InterviewSession.version` rejects the slower of two simultaneous
 submits. If a model fails, nothing is saved and the same answer can be sent again.
+
+## Waiting time
+
+A turn waits for one model call at most, except the last, which also writes the report. The evaluator words the
+follow-up itself, and the next topic's question is prepared after the response is sent, while the candidate is
+answering. The introduction needs no model. If preparing fails or comes too late, the question is generated in the turn,
+which then takes two calls. See [decision 5](decisions/0005-one-model-call-per-turn.md). Calls made while someone waits
+are given 12 seconds before the next provider is tried.
 
 ## Models
 
