@@ -1,4 +1,5 @@
 import type { Difficulty, Evaluation, ReportSynthesis, Rubric, Topic } from "@/features/interview/schemas";
+import type { GithubBrief } from "@/lib/githubBrief";
 import type { Step } from "@/features/interview/domain/depth";
 import type { Position, RoleProfile } from "@/features/position/schemas";
 
@@ -12,7 +13,13 @@ export type Practice = {
   previousQuestions: string[];
 };
 
-type JobContext = { position: Position; profile: RoleProfile; practice: Practice | null };
+export type JobContext = {
+  position: Position;
+  profile: RoleProfile;
+  practice: Practice | null;
+  /** Their public projects, if they shared a profile. */
+  github?: GithubBrief | null;
+};
 
 export type PlanInput = JobContext & { topicCount: number };
 

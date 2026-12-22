@@ -1,4 +1,5 @@
 import { Annotation } from "@langchain/langgraph";
+import type { GithubBrief } from "@/lib/githubBrief";
 import type { Practice, QuestionInput, TranscriptLine } from "@/features/interview/llm/port";
 import type { Difficulty, Evaluation, FinalReportData, PreparedQuestion, Topic } from "@/features/interview/schemas";
 import type { Position, RoleProfile } from "@/features/position/schemas";
@@ -26,6 +27,8 @@ export const InterviewState = Annotation.Root({
   profile: Annotation<RoleProfile | null>,
   topicCount: Annotation<number>,
   practice: Annotation<Practice | null>,
+  /** Their public projects, so questions can be about work they have really done. */
+  github: Annotation<GithubBrief | null>,
 
   topics: Annotation<Topic[]>,
   topicIndex: Annotation<number>,

@@ -22,6 +22,11 @@ const envSchema = z.object({
   GROQ_API_KEY: optional,
   GROQ_MODEL: optional.transform((value) => value ?? "openai/gpt-oss-120b"),
   DEEPGRAM_API_KEY: optional,
+  /** Turns on live speech-to-speech interviews. */
+  OPENAI_API_KEY: optional,
+  OPENAI_REALTIME_MODEL: optional.transform((value) => value ?? "gpt-realtime-2.1-mini"),
+  /** Raises GitHub's limit from 60 to 5,000 requests an hour. Needs no scopes. */
+  GITHUB_TOKEN: optional,
   /** Set to "true" only behind a proxy that appends the client address to X-Forwarded-For. */
   TRUST_PROXY: optional.transform((value) => value === "true"),
 });
@@ -36,3 +41,4 @@ export function env(source: Record<string, string | undefined> = process.env): E
 
 export const isDemoMode = () => env().LLM_PROVIDERS.includes("scripted");
 export const voiceEnabled = () => Boolean(env().DEEPGRAM_API_KEY);
+export const realtimeEnabled = () => Boolean(env().OPENAI_API_KEY);
