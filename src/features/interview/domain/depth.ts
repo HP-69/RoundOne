@@ -1,8 +1,11 @@
 import type { Level, Round } from "@/features/position/catalog";
 import { MAX_FOLLOW_UPS, type Difficulty } from "@/features/interview/schemas";
 
-/** An answer with this depth score or better counts as passing the question it answers. */
-export const PASSING_DEPTH = 3;
+/** An answer this solid or better passes the question it answers. */
+export const PASSING = 3;
+
+/** Detail that is wrong is not knowledge, so an answer is only as solid as the lower of its depth and accuracy. */
+export const solidity = (e: { depthScore: number; accuracyScore: number }) => Math.min(e.depthScore, e.accuracyScore);
 
 type Rung = { label: string; asks: string };
 
@@ -35,7 +38,7 @@ export const depthLadder = (round: Round): Record<Difficulty, Rung> =>
 export const startingDifficulty = (level: Level, topicIndex: number): Difficulty =>
   topicIndex === 0 || level === "junior" ? 1 : 2;
 
-export type Asked = { difficulty: Difficulty; depthScore: number };
+export type Asked = { difficulty: Difficulty; solidity: number };
 export type Step = { action: "follow_up" | "go_deeper"; difficulty: Difficulty };
 
 /**
@@ -46,26 +49,19 @@ export type Step = { action: "follow_up" | "go_deeper"; difficulty: Difficulty }
 export function nextStep(asked: Asked[]): Step | null {
   const latest = asked.at(-1);
   if (!latest || asked.length > MAX_FOLLOW_UPS) return null;
-  const { difficulty, depthScore } = latest;
+  const { difficulty } = latest;
   const triedAt = (d: number) => asked.filter((a) => a.difficulty === d).length;
 
-  if (depthScore >= PASSING_DEPTH) {
+  if (latest.solidity >= PASSING) {
     const canClimb = difficulty < 3 && triedAt(difficulty + 1) === 0;
     return canClimb ? { action: "go_deeper", difficulty: (difficulty + 1) as Difficulty } : null;
   }
   const canStepDown = difficulty > 1 && triedAt(difficulty - 1) === 0;
   const stepDown: Step = { action: "follow_up", difficulty: (difficulty - 1) as Difficulty };
-  if (depthScore === 1 && canStepDown) return stepDown;
+  if (latest.solidity === 1 && canStepDown) return stepDown;
   if (triedAt(difficulty) === 1) return { action: "follow_up", difficulty };
   return canStepDown ? stepDown : null;
 }
 
 /** How deep someone at this level is expected to go. Anything past it is a stretch. */
 export const expectedDepth = (level: Level): Difficulty => (level === "junior" ? 1 : level === "mid" ? 2 : 3);
-
-/** The hardest question they answered well, or 0 if there was none. */
-export const depthReached = (answers: Asked[]): Difficulty | 0 =>
-  answers.reduce<Difficulty | 0>(
-    (deepest, a) => (a.depthScore >= PASSING_DEPTH && a.difficulty > deepest ? a.difficulty : deepest),
-    0,
-  );

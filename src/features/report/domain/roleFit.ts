@@ -1,5 +1,4 @@
-import { depthReached } from "@/features/interview/domain/depth";
-import { countedEvaluations, overallScore } from "@/features/interview/domain/scoring";
+import { countedEvaluations, depthReached, GAP_BELOW, overallScore } from "@/features/interview/domain/scoring";
 import type { Difficulty, Evaluation } from "@/features/interview/schemas";
 import { findRequirement } from "@/features/position/domain/roleProfile";
 import type { Level } from "@/features/position/catalog";
@@ -21,7 +20,7 @@ export type RoleFit = {
 
 function statusFor(score: number): FitStatus {
   if (score >= 3.5) return "strong";
-  return score >= 2.5 ? "developing" : "gap";
+  return score >= GAP_BELOW ? "developing" : "gap";
 }
 
 /** Scores each requirement of the job from the answers that tested it. */

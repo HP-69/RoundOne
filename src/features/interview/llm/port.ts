@@ -29,7 +29,7 @@ export type QuestionInput = JobContext & {
   transcript: TranscriptLine[];
 };
 
-/** What the interviewer will do after the answer, by how deep it turns out to be. Null means leave the topic. */
+/** What the interviewer will do after the answer, by how solid it turns out to be: 1, 2, or 3 and up. Null means leave the topic. */
 export type FollowUpPlan = { missing: Step | null; thin: Step | null; good: Step | null };
 
 export type EvaluateInput = JobContext & {
