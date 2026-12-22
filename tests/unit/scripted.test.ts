@@ -29,7 +29,8 @@ it.each([
   const profile = await llm.analyseRole(position);
   const [topic] = await llm.planTopics({ position, profile, practice: null, topicCount: 3 });
   const input = { position, profile, practice: null, topic, difficulty: 1 as const, question: "q", transcript: [] };
-  await expect(llm.evaluate({ ...input, answer })).resolves.toMatchObject({ clarification });
+  const followUps = { missing: null, thin: null, good: null };
+  await expect(llm.evaluate({ ...input, answer, followUps })).resolves.toMatchObject({ clarification });
 });
 
 describe("demo role reader", () => {

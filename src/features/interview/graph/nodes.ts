@@ -3,6 +3,7 @@ import type { AnswerReview, InterviewLlm } from "@/features/interview/llm/port";
 import {
   evaluationSchema,
   MAX_CLARIFICATIONS,
+  MAX_QUESTION_CHARS,
   finalReportSchema,
   questionSchema,
   reportSynthesisSchema,
@@ -10,7 +11,7 @@ import {
   topicPlanSchema,
   type Topic,
 } from "@/features/interview/schemas";
-import { startingDifficulty } from "@/features/interview/domain/depth";
+import { nextStep, PASSING_DEPTH, startingDifficulty, type Asked } from "@/features/interview/domain/depth";
 import { introductionFor } from "@/features/interview/domain/introduction";
 import { decideNextAction, overallScore, reconcileBand, type Decision } from "@/features/interview/domain/scoring";
 import { aggregateSpeech } from "@/features/interview/domain/telemetry";
@@ -31,6 +32,7 @@ function skippedReview(topic: Topic): AnswerReview {
   return {
     clarification: false,
     model: "rule: skipped",
+    acknowledgement: "No problem at all.",
     rubric: {
       depthScore: 1,
       accuracyScore: 1,
@@ -48,10 +50,22 @@ const heard = ({ content, telemetry }: CandidateAnswer): Pick<Update, "transcrip
   telemetry: [telemetry],
 });
 
-function nextQuestion(decision: Decision, { position, topicIndex }: InterviewStateType): NextQuestion | null {
-  if ("difficulty" in decision) return { mode: decision.action, difficulty: decision.difficulty };
+function nextQuestion(
+  decision: Decision,
+  review: AnswerReview,
+  { position, topicIndex }: InterviewStateType,
+): NextQuestion | null {
+  const { acknowledgement, followUp } = review;
+  if ("difficulty" in decision) {
+    return { mode: decision.action, difficulty: decision.difficulty, acknowledgement, question: followUp };
+  }
   if (decision.action === "finish") return null;
-  return { mode: "next_topic", difficulty: startingDifficulty(position.level, topicIndex + 1) };
+  return { mode: "next_topic", difficulty: startingDifficulty(position.level, topicIndex + 1), acknowledgement };
+}
+
+function withAcknowledgement(acknowledgement: string | undefined, question: string): string {
+  const spoken = [acknowledgement, question].filter(Boolean).join(" ");
+  return spoken.length <= MAX_QUESTION_CHARS ? spoken : question;
 }
 
 export function createNodes(llm: InterviewLlm) {
@@ -82,6 +96,12 @@ export function createNodes(llm: InterviewLlm) {
       const topic = state.topics[topicIndex];
       const asked = state.transcript.findLastIndex((line) => line.role === "AI");
 
+      const earlier = (followUpCount ? state.evaluations.slice(-followUpCount) : []).map((e): Asked => ({
+        difficulty: e.difficulty,
+        depthScore: e.depthScore,
+      }));
+      const stepAfter = (depthScore: number) => nextStep([...earlier, { difficulty, depthScore }]);
+
       const review = answer.skipped
         ? skippedReview(topic)
         : await llm.evaluate({
@@ -90,6 +110,7 @@ export function createNodes(llm: InterviewLlm) {
             difficulty,
             question: state.transcript[asked]?.content ?? "",
             answer: answer.content,
+            followUps: { missing: stepAfter(1), thin: stepAfter(2), good: stepAfter(PASSING_DEPTH) },
             transcript: state.transcript.slice(0, Math.max(0, asked)),
           });
 
@@ -97,13 +118,12 @@ export function createNodes(llm: InterviewLlm) {
         return {
           pendingAnswers: rest,
           clarifications: clarifications + 1,
-          next: { mode: "clarify", difficulty },
+          next: { mode: "clarify", difficulty, question: review.followUp },
           ...heard(answer),
         };
       }
 
       const rubric = rubricSchema.parse(review.rubric);
-      const earlier = followUpCount ? state.evaluations.slice(-followUpCount) : [];
       const decision = decideNextAction({
         asked: [...earlier, { difficulty, depthScore: rubric.depthScore }],
         topicIndex,
@@ -123,7 +143,7 @@ export function createNodes(llm: InterviewLlm) {
       return {
         pendingAnswers: rest,
         clarifications: 0,
-        next: nextQuestion(decision, state),
+        next: nextQuestion(decision, review, state),
         evaluations: [evaluation],
         ...heard(answer),
       };
@@ -133,10 +153,11 @@ export function createNodes(llm: InterviewLlm) {
       if (!state.introduced) {
         return { transcript: [{ role: "AI", content: introductionFor(state.position) }] };
       }
-      const { mode, difficulty } = state.next ?? {
+      const next: NextQuestion = state.next ?? {
         mode: "opening",
         difficulty: startingDifficulty(state.position.level, state.topicIndex),
       };
+      const { mode } = next;
       const moved = {
         opening: {},
         clarify: {},
@@ -145,15 +166,20 @@ export function createNodes(llm: InterviewLlm) {
         next_topic: { followUpCount: 0, topicIndex: state.topicIndex + 1 },
       }[mode];
       const { topicIndex } = { ...state, ...moved };
+      const prepared = mode === "next_topic" && state.prepared?.topicIndex === topicIndex ? state.prepared : null;
+      const difficulty = prepared?.difficulty ?? next.difficulty;
+      const ready = prepared?.question || next.question;
       const { question } = questionSchema.parse({
-        question: await llm.askQuestion({
-          ...job(state),
-          mode,
-          difficulty,
-          topic: state.topics[topicIndex],
-          lastEvaluation: state.evaluations.at(-1) ?? null,
-          transcript: state.transcript,
-        }),
+        question: ready
+          ? withAcknowledgement(next.acknowledgement, ready)
+          : await llm.askQuestion({
+              ...job(state),
+              mode,
+              difficulty,
+              topic: state.topics[topicIndex],
+              lastEvaluation: state.evaluations.at(-1) ?? null,
+              transcript: state.transcript,
+            }),
       });
       return { ...moved, difficulty, next: null, transcript: [{ role: "AI", content: question }] };
     },

@@ -7,6 +7,7 @@ import {
   getSession,
   listSessions,
   practiseAgain,
+  prepareNextQuestion,
   startInterview,
   takeTurn,
 } from "@/features/interview/server/service";
@@ -65,6 +66,31 @@ describe("interview service", () => {
     const probed = await reply(reworded, "Vague.");
     expect(probed.evaluations).toHaveLength(1);
     expect(probed.evaluations[0].messageId).toBe(probed.messages[5].id);
+  });
+
+  it("prepares the next topic during an answer, and never lets that get in the way", async () => {
+    const visitor = randomUUID();
+    const askQuestion = vi.fn(llm.askQuestion);
+    const watched = { ...llm, askQuestion };
+    const opened = await introduce(visitor);
+    await prepareNextQuestion(opened.id, visitor, watched);
+    expect(askQuestion).not.toHaveBeenCalled();
+
+    const session = await skip(opened, visitor);
+    await prepareNextQuestion(session.id, visitor, watched);
+    await prepareNextQuestion(session.id, visitor, watched);
+    await prepareNextQuestion(session.id, randomUUID(), watched);
+    expect(askQuestion).toHaveBeenCalledOnce();
+
+    const request = { action: "skip", sessionId: session.id, questionId: questionId(session) } as const;
+    const moved = await takeTurn(request, visitor, watched);
+    expect(askQuestion).toHaveBeenCalledOnce();
+    expect(moved.topicIndex).toBe(1);
+    expect(moved.messages.at(-1)!.content).toMatch(/^No problem at all\. Let's move on to Go\./);
+
+    const broken = { ...llm, askQuestion: vi.fn().mockRejectedValue(new Error("down")) };
+    await expect(prepareNextQuestion(session.id, visitor, broken)).resolves.toBeUndefined();
+    await expect(skip(moved, visitor)).resolves.toMatchObject({ topicIndex: 2 });
   });
 
   it("records speech figures and only accepts one of two simultaneous answers", async () => {

@@ -1,4 +1,5 @@
 import type { Difficulty, Evaluation, ReportSynthesis, Rubric, Topic } from "@/features/interview/schemas";
+import type { Step } from "@/features/interview/domain/depth";
 import type { Position, RoleProfile } from "@/features/position/schemas";
 
 export type TranscriptLine = { role: "AI" | "CANDIDATE"; content: string };
@@ -16,8 +17,11 @@ type JobContext = { position: Position; profile: RoleProfile; practice: Practice
 export type PlanInput = JobContext & { topicCount: number };
 
 export type QuestionInput = JobContext & {
-  /** opening = the first scored question. clarify = reword the last question. */
-  mode: "opening" | "clarify" | "follow_up" | "go_deeper" | "next_topic";
+  /**
+   * opening = the first scored question. clarify = reword the last question.
+   * prepare_topic = next_topic, but written before the current topic has ended.
+   */
+  mode: "opening" | "prepare_topic" | "clarify" | "follow_up" | "go_deeper" | "next_topic";
   difficulty: Difficulty;
   topic: Topic;
   /** The evaluation that triggered this question; absent for the opening. */
@@ -25,11 +29,15 @@ export type QuestionInput = JobContext & {
   transcript: TranscriptLine[];
 };
 
+/** What the interviewer will do after the answer, by how deep it turns out to be. Null means leave the topic. */
+export type FollowUpPlan = { missing: Step | null; thin: Step | null; good: Step | null };
+
 export type EvaluateInput = JobContext & {
   topic: Topic;
   difficulty: Difficulty;
   question: string;
   answer: string;
+  followUps: FollowUpPlan;
   /** What was said before this question. */
   transcript: TranscriptLine[];
 };
@@ -40,6 +48,10 @@ export type AnswerReview = {
   rubric: Rubric;
   /** The model that did the scoring, since failover can change it between turns. */
   model: string;
+  /** Said before the next question. */
+  acknowledgement?: string;
+  /** The follow-up or rewording, written in the same call so that the candidate waits for one call, not two. */
+  followUp?: string;
 };
 
 export type ReportInput = JobContext & {

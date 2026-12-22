@@ -1,12 +1,18 @@
 import { Annotation } from "@langchain/langgraph";
 import type { Practice, QuestionInput, TranscriptLine } from "@/features/interview/llm/port";
-import type { Difficulty, Evaluation, FinalReportData, Topic } from "@/features/interview/schemas";
+import type { Difficulty, Evaluation, FinalReportData, PreparedQuestion, Topic } from "@/features/interview/schemas";
 import type { Position, RoleProfile } from "@/features/position/schemas";
 import type { AnswerTelemetry } from "@/features/interview/domain/telemetry";
 
 export type CandidateAnswer = { content: string; telemetry: AnswerTelemetry; skipped?: boolean };
 
-export type NextQuestion = { mode: QuestionInput["mode"]; difficulty: Difficulty };
+export type NextQuestion = {
+  mode: Exclude<QuestionInput["mode"], "prepare_topic">;
+  difficulty: Difficulty;
+  acknowledgement?: string;
+  /** Already worded by the evaluator. */
+  question?: string;
+};
 
 const append = <T>() => Annotation<T[]>({ reducer: (current, update) => current.concat(update), default: () => [] });
 
@@ -32,6 +38,8 @@ export const InterviewState = Annotation.Root({
   introduced: Annotation<boolean>,
   /** What to ask next, decided by rubricEvaluator. Never persisted. */
   next: Annotation<NextQuestion | null>,
+  /** Written in advance by prepareQuestion. Ignored unless it is for the topic being moved to. */
+  prepared: Annotation<PreparedQuestion | null>,
 
   transcript: append<TranscriptLine>(),
   evaluations: append<Evaluation>(),
