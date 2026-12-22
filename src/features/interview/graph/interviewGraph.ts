@@ -62,6 +62,7 @@ export async function runInterviewGraph(llm: InterviewLlm, input: GraphInput): P
       difficulty: 1,
       clarifications: 0,
       introduced: false,
+      prepared: null,
       pendingAnswers: [],
       endRequested: false,
       report: null,

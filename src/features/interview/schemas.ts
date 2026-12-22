@@ -80,6 +80,12 @@ export const answerReviewSchema = z.object({
       "clarification only if they ask the interviewer to repeat, reword or explain the question and attempt no answer. Not knowing is an answer",
     ),
   ...rubricSchema.shape,
+  acknowledgement: z
+    .string()
+    .trim()
+    .max(200)
+    .describe("One short spoken sentence thanking them and naming something they actually said. No judgement"),
+  followUp: z.string().trim().max(500).describe("What to say next, following the instructions. May be an empty string"),
 });
 
 /** follow_up stays at the same depth or eases off; go_deeper asks something harder on the same topic. */
@@ -96,9 +102,21 @@ export const evaluationSchema = rubricSchema.extend({
 });
 export type Evaluation = z.infer<typeof evaluationSchema>;
 
+export const MAX_QUESTION_CHARS = 700;
 export const questionSchema = z.object({
-  question: z.string().trim().min(1).max(700).describe("One to three natural spoken sentences, no markdown"),
+  question: z
+    .string()
+    .trim()
+    .min(1)
+    .max(MAX_QUESTION_CHARS)
+    .describe("One to three natural spoken sentences, no markdown"),
 });
+
+export const preparedQuestionSchema = questionSchema.extend({
+  topicIndex: z.number().int(),
+  difficulty: difficultySchema,
+});
+export type PreparedQuestion = z.infer<typeof preparedQuestionSchema>;
 
 export const VERDICT_BANDS = ["Strong Hire", "Hire", "Lean No Hire", "No Hire"] as const;
 export const verdictBandSchema = z.enum(VERDICT_BANDS);

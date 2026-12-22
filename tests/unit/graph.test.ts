@@ -58,6 +58,46 @@ describe("interview graph", () => {
     expect(state).toMatchObject({ clarifications: 0, followUpCount: 1 });
   });
 
+  it("uses the evaluator's own follow-up instead of a second model call", async () => {
+    const evaluate = vi.fn(async () => ({
+      clarification: false,
+      rubric: rubric(4),
+      model: "fake",
+      acknowledgement: "Thank you, the retry key helps.",
+      followUp: "What if it expires?",
+    }));
+    const { llm, asked } = fakeLlm([], { evaluate });
+    const state = await runInterviewGraph(llm, { ...context, pendingAnswers: answers(1) });
+    expect(asked.map((q) => q.mode)).toEqual(["opening"]);
+    expect(state.transcript.at(-1)?.content).toBe("Thank you, the retry key helps. What if it expires?");
+    expect(evaluate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        difficulty: 1,
+        followUps: {
+          missing: { action: "follow_up", difficulty: 1 },
+          thin: { action: "follow_up", difficulty: 1 },
+          good: { action: "go_deeper", difficulty: 2 },
+        },
+      }),
+    );
+  });
+
+  it("moves on with the prepared question, unless it was written for another topic", async () => {
+    const skip = [{ ...answer("(Skipped)"), skipped: true }];
+    const opened = await runInterviewGraph(fakeLlm([]).llm, context);
+    const prepared = { topicIndex: 1, difficulty: 2 as const, question: "Ready?" };
+
+    const ready = fakeLlm([]);
+    const state = await runInterviewGraph(ready.llm, { ...opened, prepared, pendingAnswers: skip });
+    expect(ready.asked).toEqual([]);
+    expect(state).toMatchObject({ topicIndex: 1, difficulty: 2 });
+    expect(state.transcript.at(-1)?.content).toBe("No problem at all. Ready?");
+
+    const stale = fakeLlm([]);
+    await runInterviewGraph(stale.llm, { ...opened, prepared: { ...prepared, topicIndex: 2 }, pendingAnswers: skip });
+    expect(stale.asked).toMatchObject([{ mode: "next_topic", topic: "B" }]);
+  });
+
   it("terminates within the recursion limit on the longest possible interview", async () => {
     let turn = 0;
     // Every question is reworded twice, and every answer is good enough for the longest route.
