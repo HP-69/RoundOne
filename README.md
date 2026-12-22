@@ -5,9 +5,11 @@ job needs, interviews you on it out loud, follows up when an answer is thin, and
 requirement, quoting what you said.
 
 - **Questions come from the job.** Every topic tests a requirement taken from the posting, must-haves first.
+- **Starts gently, then finds your depth.** An introduction, then basics, then harder questions for as long as you do
+  well. Ask for a question to be reworded without losing marks.
 - **Four rounds:** technical, system design, algorithms and behavioural, at four levels.
 - **Voice or typing,** with live transcription, speaking pace, filler words and response time.
-- **Evidence for every score,** coaching, and what a stronger answer would cover.
+- **Evidence for every score,** how deep your knowledge goes on each skill, coaching, and what a stronger answer would cover.
 - **Targeted practice** on your weakest requirements, with new questions and a score trend.
 - **Runs on free tiers:** Gemini Flash-Lite, with Groq as automatic backup.
 

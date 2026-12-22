@@ -104,14 +104,15 @@ function checkTurn(
 
   const parsed = evaluationSchema.safeParse(after.evaluations.at(-1));
   if (!parsed.success) return [`turn ${turn + 1}: evaluation does not match the schema`];
-  const { depthScore, evidenceQuote, nextAction } = parsed.data;
+  const { depthScore, accuracyScore, evidenceQuote, nextAction } = parsed.data;
+  const passed = depthScore >= 3 && accuracyScore >= 3;
 
   const isLast = before.topicIndex === before.topicCount - 1;
   const onTopic = before.scored.filter((e) => e.topic === parsed.data.topic).map((e) => e.difficulty as number);
   const room = before.followUpCount < 2;
   const unasked = (difficulty: number) => difficulty >= 1 && difficulty <= 3 && !onTopic.includes(difficulty);
-  const harder = room && depthScore >= 3 && unasked(before.difficulty + 1);
-  const easier = room && depthScore < 3 && (!onTopic.includes(before.difficulty) || unasked(before.difficulty - 1));
+  const harder = room && passed && unasked(before.difficulty + 1);
+  const easier = room && !passed && (!onTopic.includes(before.difficulty) || unasked(before.difficulty - 1));
   const expected = harder ? "go_deeper" : easier ? "follow_up" : isLast ? "finish" : "next_topic";
   if (nextAction !== expected) say(`routed to ${nextAction}, expected ${expected}`);
 

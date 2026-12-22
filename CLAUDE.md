@@ -38,7 +38,12 @@ Files under a `domain` folder are pure: no I/O, no framework imports.
 - **Nothing is written until the graph step succeeds**, so a failed turn is retried as is. `InterviewSession.version`
   is an optimistic lock against double submits.
 - **Routing is code, not model output.** `decideNextAction` in `features/interview/domain/scoring.ts` is the only place that chooses
-  follow_up, next_topic or finish. Scores, WPM, filler counts and latency are also computed in TypeScript.
+  follow_up, go_deeper, next_topic or finish, using the depth ladder in `domain/depth.ts`. Scores, WPM, filler counts and latency are also computed in TypeScript.
+- **One model call per turn.** The evaluator words the follow-up; `prepareNextQuestion` writes the next topic's question
+  after the response. Preparing is best effort and must never bump `version` or fail a turn.
+- **The introduction and requests to reword a question are never scored.** Stretch questions never lower a score
+  (`countedEvaluations`).
+- **The interviewer is humble.** Keep `MANNER` in `aiInterviewer.ts` in every prompt whose output is spoken.
 - **All model access goes through `InterviewLlm`** (`features/interview/llm/port.ts`). `aiInterviewer.ts` holds the prompts, `scripted/` is the offline demo and test
   implementation. Never fall back from one to the other silently.
 - **Every topic tests a requirement** in the role profile. `planProblem` and `alignTopics` in
