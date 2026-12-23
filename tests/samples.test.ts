@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { runSample } from "@/evals/runSample";
 import { SAMPLES } from "@/evals/samples";
-import { createScriptedLlm } from "@/lib/scriptedLlm";
+import { createScriptedLlm } from "@/features/interview/llm/scripted";
 
 describe("sample transcripts", () => {
   it("has ten samples", () => expect(SAMPLES).toHaveLength(10));

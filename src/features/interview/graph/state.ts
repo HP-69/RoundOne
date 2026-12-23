@@ -1,5 +1,5 @@
 import { Annotation } from "@langchain/langgraph";
-import type { TranscriptLine } from "@/lib/interviewLlm";
+import type { TranscriptLine } from "@/features/interview/llm/port";
 import type { Domain, Evaluation, FinalReportData, Level, Topic } from "@/features/interview/schemas";
 import type { AnswerTelemetry } from "@/features/interview/domain/telemetry";
 

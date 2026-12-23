@@ -1,8 +1,8 @@
 import { runInterviewGraph } from "@/features/interview/graph/interviewGraph";
 import type { InterviewStateType } from "@/features/interview/graph/state";
-import type { InterviewLlm } from "@/lib/interviewLlm";
+import type { InterviewLlm } from "@/features/interview/llm/port";
 import { evaluationSchema, finalReportSchema, MAX_FOLLOW_UPS } from "@/features/interview/schemas";
-import { createScriptedLlm } from "@/lib/scriptedLlm";
+import { createScriptedLlm } from "@/features/interview/llm/scripted";
 import { countFillerWords, countWords } from "@/features/interview/domain/telemetry";
 import type { Sample } from "@/evals/samples";
 

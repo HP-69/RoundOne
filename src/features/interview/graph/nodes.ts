@@ -1,5 +1,5 @@
 import { locateQuote } from "@/features/interview/domain/evidence";
-import type { InterviewLlm } from "@/lib/interviewLlm";
+import type { InterviewLlm } from "@/features/interview/llm/port";
 import {
   evaluationSchema,
   finalReportSchema,

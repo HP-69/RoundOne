@@ -1,4 +1,4 @@
-import type { InterviewLlm } from "@/lib/interviewLlm";
+import type { InterviewLlm } from "@/features/interview/llm/port";
 import { bandForScore, COMPETENCIES, competencyAverages, overallScore } from "@/features/interview/domain/scoring";
 import { DOMAINS, SCRIPTED_EVALUATOR, type Domain, type Topic } from "@/features/interview/schemas";
 import { countFillerWords, tokenize } from "@/features/interview/domain/telemetry";
