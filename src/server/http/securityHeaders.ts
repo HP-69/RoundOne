@@ -24,5 +24,5 @@ export const STATIC_SECURITY_HEADERS = [
   // Interview ids are in the URL, so it is not shared with other sites.
   { key: "Referrer-Policy", value: "same-origin" },
   { key: "Permissions-Policy", value: "microphone=(self), camera=(), geolocation=()" },
-  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+  { key: "Strict-Transport-Security", value: "max-age=31536000" },
 ];

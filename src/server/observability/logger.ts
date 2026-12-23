@@ -1,3 +1,5 @@
+import { currentRequestId } from "./requestContext";
+
 type Level = "debug" | "info" | "warn" | "error";
 type Fields = Record<string, unknown>;
 
@@ -21,7 +23,7 @@ function serialize(value: unknown): unknown {
 function write(level: Level, event: string, fields: Fields = {}) {
   if (ORDER[level] < threshold()) return;
   const entries = Object.entries(fields).map(([key, value]) => [key, serialize(value)]);
-  const line = JSON.stringify({ time: new Date().toISOString(), level, event, ...Object.fromEntries(entries) });
+  const line = JSON.stringify({ time: new Date().toISOString(), level, event, requestId: currentRequestId(), ...Object.fromEntries(entries) });
   if (level === "error" || level === "warn") console.error(line);
   else console.log(line);
 }
