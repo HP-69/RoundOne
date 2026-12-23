@@ -1,5 +1,5 @@
 import { DeepgramClient } from "@deepgram/sdk";
-import { ConfigError } from "@/server/config/env";
+import { ConfigError, env } from "@/server/config/env";
 import { ApiError } from "@/server/http/respond";
 
 /** Only has to outlive the WebSocket handshake; an open stream is not cut off when it expires. */
@@ -7,7 +7,7 @@ const TOKEN_TTL_SECONDS = 30;
 
 /** Exchanges the server's API key for a short-lived token the browser can stream with. */
 export async function mintStreamingToken(): Promise<{ accessToken: string }> {
-  const apiKey = process.env.DEEPGRAM_API_KEY;
+  const apiKey = env().DEEPGRAM_API_KEY;
   if (!apiKey) throw new ConfigError("Voice answers need DEEPGRAM_API_KEY in .env.");
   try {
     const { access_token } = await new DeepgramClient({ apiKey }).auth.v1.tokens.grant({ ttl_seconds: TOKEN_TTL_SECONDS });

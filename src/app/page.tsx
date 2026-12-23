@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Brand, DemoNotice } from "@/shared/ui/Brand";
 import { SetupForm } from "@/features/position/components/SetupForm";
 import { VerdictBadge } from "@/features/report/components/VerdictBadge";
-import { llmProvider } from "@/server/config/env";
+import { isDemoMode } from "@/server/config/env";
 import { listRecentSessions, type SessionSummary } from "@/features/interview/server/service";
 import { DOMAINS, LEVELS } from "@/features/interview/schemas";
 
@@ -19,7 +19,7 @@ export default async function HomePage() {
       <header className="py-6">
         <Brand />
       </header>
-      {llmProvider() === "scripted" && <DemoNotice className="mb-6" />}
+      {isDemoMode() && <DemoNotice className="mb-6" />}
 
       <main className="grid gap-x-16 gap-y-12 pt-6 lg:grid-cols-[1fr_22rem] lg:pt-10">
         <div>
