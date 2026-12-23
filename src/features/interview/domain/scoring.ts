@@ -1,3 +1,4 @@
+import type { Round } from "@/features/position/catalog";
 import { MAX_FOLLOW_UPS, VERDICT_BANDS, type NextAction, type Rubric, type VerdictBand } from "@/features/interview/schemas";
 
 export const COMPETENCIES = [
@@ -6,6 +7,17 @@ export const COMPETENCIES = [
   { key: "clarityScore", label: "Clarity" },
   { key: "tradeoffsScore", label: "Trade-offs" },
 ] as const;
+
+const BEHAVIORAL_LABELS: Record<CompetencyKey, string> = {
+  depthScore: "Specifics",
+  accuracyScore: "Relevance",
+  clarityScore: "Clarity",
+  tradeoffsScore: "Reflection",
+};
+
+/** The same four scores mean different things when the answer is a story, not an explanation. */
+export const competenciesFor = (round: Round): { key: CompetencyKey; label: string }[] =>
+  COMPETENCIES.map(({ key, label }) => ({ key, label: round === "behavioral" ? BEHAVIORAL_LABELS[key] : label }));
 
 export type CompetencyKey = (typeof COMPETENCIES)[number]["key"];
 type Scores = Pick<Rubric, CompetencyKey>;

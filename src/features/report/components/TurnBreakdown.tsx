@@ -1,6 +1,7 @@
 import { locateQuote } from "@/shared/lib/evidence";
 import type { EvaluationView, MessageView, NextAction } from "@/features/interview/schemas";
-import { COMPETENCIES } from "@/features/interview/domain/scoring";
+import type { Round } from "@/features/position/catalog";
+import { competenciesFor } from "@/features/interview/domain/scoring";
 
 export type Turn = { question: string; answer: MessageView; evaluation: EvaluationView };
 
@@ -10,7 +11,7 @@ const NEXT_LABEL: Record<NextAction, string | null> = {
   finish: null,
 };
 
-export function TurnBreakdown({ turns }: { turns: Turn[] }) {
+export function TurnBreakdown({ turns, round }: { turns: Turn[]; round: Round }) {
   return (
     <ol className="space-y-5">
       {turns.map(({ question, answer, evaluation }, i) => (
@@ -42,7 +43,7 @@ export function TurnBreakdown({ turns }: { turns: Turn[] }) {
               )}
             </div>
             <dl className="space-y-2.5 self-start">
-              {COMPETENCIES.map(({ key, label }) => (
+              {competenciesFor(round).map(({ key, label }) => (
                 <ScorePill key={key} label={label} score={evaluation[key]} />
               ))}
             </dl>
