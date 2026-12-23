@@ -45,5 +45,11 @@ export function env(source: Record<string, string | undefined> = process.env): E
 }
 
 export const isDemoMode = () => env().LLM_PROVIDERS.includes("scripted");
+/** Whether anything can run an interview: a hosted model with a key, or the demo. */
+export const interviewerConfigured = (config: Env = env()) =>
+  config.LLM_PROVIDERS.some(
+    (provider) =>
+      provider === "scripted" || Boolean(provider === "gemini" ? config.GEMINI_API_KEY : config.GROQ_API_KEY),
+  );
 export const voiceEnabled = () => Boolean(env().DEEPGRAM_API_KEY);
 export const realtimeEnabled = () => Boolean(env().OPENAI_API_KEY);

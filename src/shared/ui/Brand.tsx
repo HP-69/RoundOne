@@ -20,6 +20,16 @@ export function Brand({ className = "" }: { className?: string }) {
   );
 }
 
+/** Said before the form is filled in, because every interview needs a model to run it. */
+export function MissingKeyNotice({ className = "" }: { className?: string }) {
+  return (
+    <p role="status" className={`rounded-lg bg-marker px-4 py-2.5 text-sm text-ink ${className}`}>
+      <strong>No AI key yet.</strong> Interviews can&apos;t start until GEMINI_API_KEY or GROQ_API_KEY is set in .env.
+      To look around without any keys, set LLM_PROVIDERS=&quot;scripted&quot;. Restart the server after either change.
+    </p>
+  );
+}
+
 export function DemoNotice({ className = "" }: { className?: string }) {
   return (
     <p className={`rounded-lg bg-marker px-4 py-2.5 text-sm text-ink ${className}`}>
