@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Brand, DemoNotice } from "@/components/Brand";
-import { SetupForm } from "@/components/SetupForm";
+import { Brand, DemoNotice } from "@/shared/ui/Brand";
+import { SetupForm } from "@/features/position/components/SetupForm";
 import { VerdictBadge } from "@/features/report/components/VerdictBadge";
 import { llmProvider } from "@/server/config/env";
 import { listRecentSessions, type SessionSummary } from "@/features/interview/server/service";

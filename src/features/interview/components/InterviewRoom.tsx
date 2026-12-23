@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Brand } from "@/components/Brand";
+import { Brand } from "@/shared/ui/Brand";
 import { Lobby, type AnswerMode } from "@/features/interview/components/Lobby";
 import { TextAnswer } from "@/features/interview/components/TextAnswer";
 import { TopicProgress } from "@/features/interview/components/TopicProgress";
