@@ -1,0 +1,7 @@
+.next
+src/generated
+package-lock.json
+prisma/migrations
+AGENTS.md
+playwright-report
+test-results

@@ -20,7 +20,11 @@ const ADDRESS_ALLOWANCE = 5;
 const CLEANUP_CHANCE = 0.01;
 
 /** Counts one hit and reports whether it is within the limit. Atomic, so instances can share the table. */
-export async function hit(key: string, limit: number, now = new Date()): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
+export async function hit(
+  key: string,
+  limit: number,
+  now = new Date(),
+): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
   const windowStart = new Date(Math.floor(now.getTime() / HOUR) * HOUR);
   const { count } = await db().rateLimit.upsert({
     where: { key_windowStart: { key, windowStart } },
@@ -28,7 +32,10 @@ export async function hit(key: string, limit: number, now = new Date()): Promise
     update: { count: { increment: 1 } },
   });
   if (Math.random() < CLEANUP_CHANCE) await db().rateLimit.deleteMany({ where: { windowStart: { lt: windowStart } } });
-  return { allowed: count <= limit, retryAfterSeconds: Math.ceil((windowStart.getTime() + HOUR - now.getTime()) / 1000) };
+  return {
+    allowed: count <= limit,
+    retryAfterSeconds: Math.ceil((windowStart.getTime() + HOUR - now.getTime()) / 1000),
+  };
 }
 
 /** Throws a 429 once the caller has used up this hour's allowance for `action`. */
@@ -40,7 +47,9 @@ export async function enforceRateLimit(action: LimitedAction): Promise<void> {
   const refused = (await Promise.all(checks)).filter((result) => !result.allowed);
   if (refused.length === 0) return;
   const wait = Math.max(...refused.map((r) => r.retryAfterSeconds));
-  throw new ApiError(429, `You've reached the hourly limit. Try again in ${Math.ceil(wait / 60)} minutes.`, { "Retry-After": String(wait) });
+  throw new ApiError(429, `You've reached the hourly limit. Try again in ${Math.ceil(wait / 60)} minutes.`, {
+    "Retry-After": String(wait),
+  });
 }
 
 /** The entry our own proxy appended. Earlier entries, and the header without a proxy, can be forged. */

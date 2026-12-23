@@ -1,6 +1,14 @@
 import type { Topic } from "@/features/interview/schemas";
 
-export function TopicProgress({ topics, topicIndex, followUpCount }: { topics: Topic[]; topicIndex: number; followUpCount: number }) {
+export function TopicProgress({
+  topics,
+  topicIndex,
+  followUpCount,
+}: {
+  topics: Topic[];
+  topicIndex: number;
+  followUpCount: number;
+}) {
   return (
     <div>
       <ol className="flex gap-1.5" aria-label="Topics">
@@ -15,8 +23,11 @@ export function TopicProgress({ topics, topicIndex, followUpCount }: { topics: T
         ))}
       </ol>
       <p className="mt-3 text-sm text-room-muted">
-        Topic {topicIndex + 1} of {topics.length}: <span className="font-semibold text-room-text">{topics[topicIndex].title}</span>
-        {followUpCount > 0 && <span className="ml-2 rounded-md bg-room-line px-2 py-0.5 text-mint">Follow-up {followUpCount}</span>}
+        Topic {topicIndex + 1} of {topics.length}:{" "}
+        <span className="font-semibold text-room-text">{topics[topicIndex].title}</span>
+        {followUpCount > 0 && (
+          <span className="ml-2 rounded-md bg-room-line px-2 py-0.5 text-mint">Follow-up {followUpCount}</span>
+        )}
       </p>
     </div>
   );

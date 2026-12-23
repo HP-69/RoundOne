@@ -12,7 +12,11 @@ Nice to have:
 - Experience with Java or TypeScript`;
 
 const position = positionInputSchema.parse({
-  title: "Payments Engineer", level: "senior", round: "technical", jobDescription: POSTING, resume: "Built ledgers in Go.\nLed JavaScript training.",
+  title: "Payments Engineer",
+  level: "senior",
+  round: "technical",
+  jobDescription: POSTING,
+  resume: "Built ledgers in Go.\nLed JavaScript training.",
 });
 
 describe("demo role reader", () => {
@@ -20,9 +24,17 @@ describe("demo role reader", () => {
     const raw = await createScriptedLlm().analyseRole(position);
     const profile = verifyProfile(raw, position);
     expect(profile.requirements.map((r) => [r.skill, r.importance])).toEqual([
-      ["PostgreSQL", "must"], ["Go", "must"], ["Kafka", "must"], ["Kubernetes", "nice"], ["Java", "nice"], ["TypeScript", "nice"],
+      ["PostgreSQL", "must"],
+      ["Go", "must"],
+      ["Kafka", "must"],
+      ["Kubernetes", "nice"],
+      ["Java", "nice"],
+      ["TypeScript", "nice"],
     ]);
-    expect(profile.requirements[1]).toMatchObject({ jobQuote: "4+ years with Go and PostgreSQL", resumeQuote: "Built ledgers in Go" });
+    expect(profile.requirements[1]).toMatchObject({
+      jobQuote: "4+ years with Go and PostgreSQL",
+      resumeQuote: "Built ledgers in Go",
+    });
     // "JavaScript" is not Java.
     expect(profile.requirements[4].resumeQuote).toBe("");
     expect(profile.family).toBe("backend");
@@ -34,7 +46,15 @@ describe("demo role reader", () => {
     const topics = await llm.planTopics({ position, profile, practice: null, topicCount });
     expect(topics).toHaveLength(topicCount);
     expect(planProblem(profile, topics)).toBeNull();
-    const question = await llm.askQuestion({ position, profile, practice: null, mode: "opening", topic: topics[0], lastEvaluation: null, transcript: [] });
+    const question = await llm.askQuestion({
+      position,
+      profile,
+      practice: null,
+      mode: "opening",
+      topic: topics[0],
+      lastEvaluation: null,
+      transcript: [],
+    });
     expect(question).toContain("Payments Engineer");
     expect(question).toContain("PostgreSQL");
   });

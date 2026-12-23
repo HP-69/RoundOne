@@ -23,7 +23,11 @@ export function proxy(request: NextRequest) {
   response.headers.set("Content-Security-Policy", csp);
   if (!known) {
     response.cookies.set(VISITOR_COOKIE, id, {
-      httpOnly: true, sameSite: "lax", secure: request.nextUrl.protocol === "https:", path: "/", maxAge: ONE_YEAR,
+      httpOnly: true,
+      sameSite: "lax",
+      secure: request.nextUrl.protocol === "https:",
+      path: "/",
+      maxAge: ONE_YEAR,
     });
   }
   return response;

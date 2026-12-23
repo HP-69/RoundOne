@@ -5,11 +5,20 @@ import { positionInputSchema, type RoleProfile } from "@/features/position/schem
 import type { ReportSynthesis, Rubric, Topic } from "@/features/interview/schemas";
 import { countFillerWords, countWords } from "@/features/interview/domain/telemetry";
 
-export const POSITION = positionInputSchema.parse({ title: "Backend Engineer", company: "Acme", level: "mid", round: "technical" });
+export const POSITION = positionInputSchema.parse({
+  title: "Backend Engineer",
+  company: "Acme",
+  level: "mid",
+  round: "technical",
+});
 
 /** Five topics, one per catalog skill of the position above. */
 export const TOPICS: Topic[] = skillsFor("backend", "technical").map((skill, i) => ({
-  title: "ABCDE"[i], skill, kind: "scenario", focus: `focus ${i}`, reason: "r",
+  title: "ABCDE"[i],
+  skill,
+  kind: "scenario",
+  focus: `focus ${i}`,
+  reason: "r",
 }));
 
 export const PROFILE: RoleProfile = {
@@ -25,7 +34,16 @@ export const PROFILE: RoleProfile = {
 export const SYNTHESIS: ReportSynthesis = { verdictBand: "Hire", strengths: ["s"], weakAreas: ["w"], nextSteps: ["n"] };
 
 export function rubric(depthScore: number, overrides: Partial<Rubric> = {}): Rubric {
-  return { depthScore, accuracyScore: 3, clarityScore: 3, tradeoffsScore: 3, evidenceQuote: "", feedback: "ok", strongerAnswer: "better", ...overrides };
+  return {
+    depthScore,
+    accuracyScore: 3,
+    clarityScore: 3,
+    tradeoffsScore: 3,
+    evidenceQuote: "",
+    feedback: "ok",
+    strongerAnswer: "better",
+    ...overrides,
+  };
 }
 
 /** LLM that replays depth scores in order and records every question it was asked for. */
@@ -47,9 +65,18 @@ export function fakeLlm(depths: number[], overrides: Partial<InterviewLlm> = {})
   return { llm, asked };
 }
 
-export function answer(content: string, durationMs: number | null = null, responseLatencyMs: number | null = null): CandidateAnswer {
+export function answer(
+  content: string,
+  durationMs: number | null = null,
+  responseLatencyMs: number | null = null,
+): CandidateAnswer {
   return {
     content,
-    telemetry: { wordCount: countWords(content), fillerWordCount: countFillerWords(content), durationMs, responseLatencyMs },
+    telemetry: {
+      wordCount: countWords(content),
+      fillerWordCount: countFillerWords(content),
+      durationMs,
+      responseLatencyMs,
+    },
   };
 }

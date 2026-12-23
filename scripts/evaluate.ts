@@ -24,7 +24,9 @@ async function main() {
     if (!live && path !== sample.scriptedPath) problems.push(`path ${path}, expected ${sample.scriptedPath}`);
     if (problems.length) failures++;
     results.push(outcome.value);
-    console.log(`${problems.length ? "FAIL" : "ok  "}  ${sample.name.padEnd(32)} ${path.padEnd(16)} ${state.report?.overallScore ?? "-"}  ${state.report?.verdictBand ?? "-"}`);
+    console.log(
+      `${problems.length ? "FAIL" : "ok  "}  ${sample.name.padEnd(32)} ${path.padEnd(16)} ${state.report?.overallScore ?? "-"}  ${state.report?.verdictBand ?? "-"}`,
+    );
     problems.forEach((p) => console.log(`        ${p}`));
   });
 

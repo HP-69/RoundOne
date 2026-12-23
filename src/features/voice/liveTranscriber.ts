@@ -1,7 +1,13 @@
 import { DeepgramClient } from "@deepgram/sdk";
 import { requestJson } from "@/shared/lib/http";
 import type { SpeechTiming } from "@/features/interview/schemas";
-import { applyResult, emptyTranscript, fullText, speechTiming, type TranscriptState } from "@/features/voice/transcriptState";
+import {
+  applyResult,
+  emptyTranscript,
+  fullText,
+  speechTiming,
+  type TranscriptState,
+} from "@/features/voice/transcriptState";
 
 type Socket = Awaited<ReturnType<DeepgramClient["listen"]["v1"]["connect"]>>;
 
@@ -103,7 +109,9 @@ export class LiveTranscriber {
   }
 
   private async openSocket() {
-    const { accessToken } = await requestJson<{ accessToken: string }>("/api/deepgram/token", { sessionId: this.sessionId });
+    const { accessToken } = await requestJson<{ accessToken: string }>("/api/deepgram/token", {
+      sessionId: this.sessionId,
+    });
     if (this.phase === "closed" || !this.audio) return;
 
     const socket = await new DeepgramClient({ accessToken }).listen.v1.connect({
@@ -172,7 +180,8 @@ export class LiveTranscriber {
 
 function describeStartError(error: unknown): string {
   const name = error instanceof Error ? error.name : "";
-  if (name === "NotAllowedError") return "Microphone access is blocked. Allow it in your browser's site settings to answer by voice.";
+  if (name === "NotAllowedError")
+    return "Microphone access is blocked. Allow it in your browser's site settings to answer by voice.";
   if (name === "NotFoundError") return "No microphone was found.";
   if (name === "RequestError") return (error as Error).message;
   return "Couldn't connect to live transcription.";

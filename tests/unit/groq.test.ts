@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { createGroqModel } from "@/server/llm/groq";
 
-const request = { task: "evaluate", system: "sys", prompt: "hi", jsonSchema: { type: "object", properties: {} }, temperature: 0.1 };
+const request = {
+  task: "evaluate",
+  system: "sys",
+  prompt: "hi",
+  jsonSchema: { type: "object", properties: {} },
+  temperature: 0.1,
+};
 const model = (response: () => Promise<Response>) => {
   const send = vi.fn((...args: Parameters<typeof fetch>) => (void args, response()));
   return { send, groq: createGroqModel({ apiKey: "k", model: "openai/gpt-oss-120b", fetch: send }) };
@@ -14,7 +20,10 @@ describe("Groq adapter", () => {
     );
     await expect(groq.generate(request)).resolves.toEqual({ text: "{}", inputTokens: 3, outputTokens: 4 });
     const body = JSON.parse(String(send.mock.calls[0][1]?.body));
-    expect(body.response_format).toMatchObject({ type: "json_schema", json_schema: { name: "evaluate", strict: true } });
+    expect(body.response_format).toMatchObject({
+      type: "json_schema",
+      json_schema: { name: "evaluate", strict: true },
+    });
   });
 
   it.each([
@@ -23,10 +32,14 @@ describe("Groq adapter", () => {
     [503, "down", "unavailable"],
     [400, '{"error":{"code":"json_validate_failed"}}', "bad_output"],
   ])("maps %i to a model error", async (status, text, kind) => {
-    await expect(model(async () => new Response(text, { status })).groq.generate(request)).rejects.toMatchObject({ kind });
+    await expect(model(async () => new Response(text, { status })).groq.generate(request)).rejects.toMatchObject({
+      kind,
+    });
   });
 
   it("treats a network failure as unavailable", async () => {
-    await expect(model(() => Promise.reject(new TypeError("offline"))).groq.generate(request)).rejects.toMatchObject({ kind: "unavailable" });
+    await expect(model(() => Promise.reject(new TypeError("offline"))).groq.generate(request)).rejects.toMatchObject({
+      kind: "unavailable",
+    });
   });
 });

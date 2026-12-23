@@ -2,15 +2,31 @@ import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { createScriptedLlm } from "@/features/interview/llm/scripted";
 import { startRequestSchema, type SessionView } from "@/features/interview/schemas";
-import { deleteSession, getSession, listSessions, practiseAgain, startInterview, takeTurn } from "@/features/interview/server/service";
+import {
+  deleteSession,
+  getSession,
+  listSessions,
+  practiseAgain,
+  startInterview,
+  takeTurn,
+} from "@/features/interview/server/service";
 import { db } from "@/server/db/client";
 
 const llm = createScriptedLlm();
 const POSTING = "Must have: Kafka and Go.\nNice to have: GraphQL";
-const input = (extra = {}) => startRequestSchema.parse({ title: "Payments Engineer", level: "mid", round: "technical", topicCount: 3, jobDescription: POSTING, ...extra });
+const input = (extra = {}) =>
+  startRequestSchema.parse({
+    title: "Payments Engineer",
+    level: "mid",
+    round: "technical",
+    topicCount: 3,
+    jobDescription: POSTING,
+    ...extra,
+  });
 const start = (visitor: string) => startInterview(input(), visitor, llm);
 const questionId = (session: SessionView) => session.messages.at(-1)!.id;
-const skip = (session: SessionView, visitor: string) => takeTurn({ action: "skip", sessionId: session.id, questionId: questionId(session) }, visitor, llm);
+const skip = (session: SessionView, visitor: string) =>
+  takeTurn({ action: "skip", sessionId: session.id, questionId: questionId(session) }, visitor, llm);
 
 async function finish(session: SessionView, visitor: string) {
   while (session.status === "IN_PROGRESS") session = await skip(session, visitor);
@@ -34,20 +50,37 @@ describe("interview service", () => {
     const session = await start(visitor);
     const answer = () =>
       takeTurn(
-        { action: "answer", sessionId: session.id, questionId: questionId(session), answer: "Um, I would use it.", speech: { durationMs: 3000, responseLatencyMs: 800 } },
-        visitor, llm,
+        {
+          action: "answer",
+          sessionId: session.id,
+          questionId: questionId(session),
+          answer: "Um, I would use it.",
+          speech: { durationMs: 3000, responseLatencyMs: 800 },
+        },
+        visitor,
+        llm,
       );
     const results = await Promise.allSettled([answer(), answer()]);
     expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
     const saved = (await getSession(session.id, visitor))!;
     expect(saved.evaluations).toHaveLength(1);
-    expect(saved.messages[1]).toMatchObject({ wordCount: 5, fillerWordCount: 1, durationMs: 3000, responseLatencyMs: 800 });
+    expect(saved.messages[1]).toMatchObject({
+      wordCount: 5,
+      fillerWordCount: 1,
+      durationMs: 3000,
+      responseLatencyMs: 800,
+    });
   });
 
   it("saves nothing when the model fails, so the same answer can be retried", async () => {
     const visitor = randomUUID();
     const session = await start(visitor);
-    const request = { action: "answer", sessionId: session.id, questionId: questionId(session), answer: "Vague." } as const;
+    const request = {
+      action: "answer",
+      sessionId: session.id,
+      questionId: questionId(session),
+      answer: "Vague.",
+    } as const;
     const broken = { ...llm, askQuestion: vi.fn().mockRejectedValue(new Error("down")) };
     await expect(takeTurn(request, visitor, broken)).rejects.toThrow("down");
     await expect(getSession(session.id, visitor)).resolves.toEqual(session);

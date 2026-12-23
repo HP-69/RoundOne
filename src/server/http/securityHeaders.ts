@@ -15,7 +15,9 @@ export function contentSecurityPolicy(nonce: string, development: boolean): stri
     "form-action": "'self'",
     "frame-ancestors": "'none'",
   };
-  return Object.entries(directives).map(([name, value]) => `${name} ${value}`).join("; ");
+  return Object.entries(directives)
+    .map(([name, value]) => `${name} ${value}`)
+    .join("; ");
 }
 
 export const STATIC_SECURITY_HEADERS = [

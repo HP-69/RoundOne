@@ -24,7 +24,8 @@ export default function HomePage() {
             Practise for the job you want.
           </h1>
           <p className="mt-5 mb-10 max-w-xl text-lg text-muted">
-            Paste the posting. Verdict works out what the job needs, interviews you on it out loud, and scores you with quotes from what you said.
+            Paste the posting. Verdict works out what the job needs, interviews you on it out loud, and scores you with
+            quotes from what you said.
           </p>
           <SetupForm />
         </div>
@@ -32,7 +33,9 @@ export default function HomePage() {
         <aside className="space-y-10 lg:pt-3">
           <Example />
           <section aria-labelledby="recent">
-            <h2 id="recent" className="mb-3 font-semibold">Recent interviews</h2>
+            <h2 id="recent" className="mb-3 font-semibold">
+              Recent interviews
+            </h2>
             <Recent />
           </section>
         </aside>
@@ -47,11 +50,12 @@ function Example() {
       <figcaption className="text-sm text-room-muted">Example feedback</figcaption>
       <blockquote className="mt-3 text-lg leading-relaxed">
         “So the client sends a key, and{" "}
-        <span className="marker">we store it under a unique constraint, so the second insert fails</span> and we return the
-        first response.”
+        <span className="marker">we store it under a unique constraint, so the second insert fails</span> and we return
+        the first response.”
       </blockquote>
       <p className="mt-4 text-sm leading-relaxed text-room-text">
-        <strong className="text-marker">Depth 4 of 5.</strong> You named the mechanism. Next time, say how long you keep the key.
+        <strong className="text-marker">Depth 4 of 5.</strong> You named the mechanism. Next time, say how long you keep
+        the key.
       </p>
     </figure>
   );
@@ -64,14 +68,30 @@ async function Recent() {
     [sessions, sampleId] = await Promise.all([listSessions(await visitorId(), RECENT_LIMIT), findSampleId()]);
   } catch (error) {
     log.error("home.recent_failed", { error });
-    return <p className="text-sm text-muted">Can&apos;t reach the database. Check that Postgres is running and DATABASE_URL is set in .env.</p>;
+    return (
+      <p className="text-sm text-muted">
+        Can&apos;t reach the database. Check that Postgres is running and DATABASE_URL is set in .env.
+      </p>
+    );
   }
   return (
     <>
-      {sessions.length > 0 ? <InterviewList sessions={sessions} /> : <p className="text-sm text-muted">Your interviews will be listed here.</p>}
+      {sessions.length > 0 ? (
+        <InterviewList sessions={sessions} />
+      ) : (
+        <p className="text-sm text-muted">Your interviews will be listed here.</p>
+      )}
       <p className="mt-4 flex gap-5 text-sm font-semibold text-pine">
-        {sessions.length > 0 && <Link href="/history" className="hover:underline">See all</Link>}
-        {sampleId && <Link href={`/report/${sampleId}`} className="hover:underline">See a sample report</Link>}
+        {sessions.length > 0 && (
+          <Link href="/history" className="hover:underline">
+            See all
+          </Link>
+        )}
+        {sampleId && (
+          <Link href={`/report/${sampleId}`} className="hover:underline">
+            See a sample report
+          </Link>
+        )}
       </p>
     </>
   );

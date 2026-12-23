@@ -15,7 +15,8 @@ describe("sample transcripts", () => {
 
   it("scores every strong sample above every weak one", async () => {
     const results = await Promise.all(SAMPLES.map((s) => runSample(s, createScriptedLlm())));
-    const scores = (quality: string) => results.filter((r) => r.sample.quality === quality).map((r) => r.state.report!.overallScore);
+    const scores = (quality: string) =>
+      results.filter((r) => r.sample.quality === quality).map((r) => r.state.report!.overallScore);
     expect(Math.min(...scores("strong"))).toBeGreaterThan(Math.max(...scores("weak")));
   });
 });

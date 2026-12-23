@@ -2,7 +2,13 @@
 
 import { useId } from "react";
 
-type Common = { label: string; optional?: boolean; value: string; onChange: (value: string) => void; maxLength: number };
+type Common = {
+  label: string;
+  optional?: boolean;
+  value: string;
+  onChange: (value: string) => void;
+  maxLength: number;
+};
 
 const inputClass = "block w-full rounded-xl border border-line bg-surface px-4 focus:border-pine";
 
@@ -52,7 +58,9 @@ export function TextArea({ label, optional, help, value, onChange, maxLength, ro
         <Label htmlFor={id} label={label} optional={optional} />
         {action}
       </div>
-      <p id={`${id}-help`} className="mt-1 mb-2.5 text-sm text-muted">{help}</p>
+      <p id={`${id}-help`} className="mt-1 mb-2.5 text-sm text-muted">
+        {help}
+      </p>
       <textarea
         id={id}
         aria-describedby={`${id}-help`}

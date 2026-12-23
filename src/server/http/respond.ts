@@ -28,7 +28,10 @@ async function handle(handler: () => Promise<unknown>): Promise<Response> {
 
 const MODEL_FAILURES: Record<ModelErrorKind, { status: number; message: string }> = {
   rate_limited: { status: 503, message: "The free AI quota is used up for the moment. Wait a minute, then try again." },
-  rejected: { status: 502, message: "The AI provider rejected the request. Check the API keys and model names in .env." },
+  rejected: {
+    status: 502,
+    message: "The AI provider rejected the request. Check the API keys and model names in .env.",
+  },
   unavailable: { status: 502, message: "The AI provider isn't responding. Try again in a moment." },
   bad_output: { status: 502, message: "The AI gave an unusable reply. Try again." },
 };

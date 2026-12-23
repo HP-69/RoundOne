@@ -44,8 +44,16 @@ type GraphInput = Partial<InterviewStateType> & Pick<InterviewStateType, "positi
 export async function runInterviewGraph(llm: InterviewLlm, input: GraphInput): Promise<InterviewStateType> {
   return buildInterviewGraph(llm).invoke(
     {
-      profile: null, practice: null, topicCount: DEFAULT_TOPICS, topics: [], topicIndex: 0, followUpCount: 0,
-      pendingAnswers: [], endRequested: false, report: null, ...input,
+      profile: null,
+      practice: null,
+      topicCount: DEFAULT_TOPICS,
+      topics: [],
+      topicIndex: 0,
+      followUpCount: 0,
+      pendingAnswers: [],
+      endRequested: false,
+      report: null,
+      ...input,
     },
     { recursionLimit: RECURSION_LIMIT },
   );
