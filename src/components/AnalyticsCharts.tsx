@@ -11,18 +11,36 @@ const GRID = "#d8e0dc";
 const MUTED = "#52625c";
 
 export function CompetencyRadar({ averages }: { averages: Record<CompetencyKey, number> }) {
-  const data = COMPETENCIES.map(({ key, label }) => ({ label: `${label} ${averages[key].toFixed(1)}`, score: averages[key] }));
+  const data = COMPETENCIES.map(({ key, label }) => ({ label, score: averages[key] }));
   return (
-    <div className="h-72" role="img" aria-label={`Average scores out of 5. ${data.map((d) => d.label).join(", ")}`}>
+    <div className="h-72 [&_svg]:overflow-visible" role="img" aria-label={`Average scores out of 5. ${data.map((d) => `${d.label} ${d.score}`).join(", ")}`}>
       <ResponsiveContainer width="100%" height="100%">
-        <RadarChart data={data} outerRadius="72%" accessibilityLayer={false}>
+        <RadarChart data={data} outerRadius="68%" accessibilityLayer={false}>
           <PolarGrid stroke={GRID} />
           <PolarRadiusAxis domain={[0, 5]} tickCount={6} tick={false} axisLine={false} />
-          <PolarAngleAxis dataKey="label" tick={{ fill: "#12211d", fontSize: 13, fontWeight: 600 }} />
+          <PolarAngleAxis dataKey="label" tick={(props) => <CompetencyTick {...props} score={data[props.index].score} nudge={[-12, 0, 8, 0][props.index]} />} />
           <Radar dataKey="score" stroke={PINE} strokeWidth={2} fill={PINE} fillOpacity={0.18} dot={{ r: 4, fill: PINE, fillOpacity: 1 }} isAnimationActive={false} />
         </RadarChart>
       </ResponsiveContainer>
     </div>
+  );
+}
+
+/** Name over value, so the side labels stay narrow enough for phones. */
+function CompetencyTick({ x, y, textAnchor, payload, score, nudge }: {
+  x: string | number;
+  y: string | number;
+  textAnchor?: "start" | "middle" | "end" | "inherit";
+  payload: { value: string };
+  score: number;
+  /** Keeps the top and bottom labels clear of the grid. */
+  nudge: number;
+}) {
+  return (
+    <text x={x} y={Number(y) + nudge} textAnchor={textAnchor} fill="#12211d" fontSize={13}>
+      <tspan x={x} dy="-0.2em">{payload.value}</tspan>
+      <tspan x={x} dy="1.2em" fontWeight={700}>{score.toFixed(1)}</tspan>
+    </text>
   );
 }
 
