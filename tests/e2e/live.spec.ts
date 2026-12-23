@@ -143,6 +143,18 @@ test("the report is written without a click once the interviewer has said goodby
   await expect(page).toHaveURL(/\/report\//, { timeout: 20_000 });
 });
 
+test("an interview that ends before any answer leads to a new one", async ({ page }) => {
+  await mockOpenAi(page);
+  await setUpInterview(page, { mode: "live" });
+  await join(page);
+  await saveTurn(page, "Sorry, I have to stop here.", "Thank you, goodbye.", false, true);
+  await page.evaluate(() => window.openAi[0].peer.close());
+  await expect(page.getByRole("heading", { name: "This interview is over" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Start a new interview" }).click();
+  await expect(page.getByLabel("Job title")).toBeVisible();
+});
+
 test("a dropped call reconnects by itself", async ({ page }) => {
   const openAi = await mockOpenAi(page);
   await setUpInterview(page, { mode: "live" });
