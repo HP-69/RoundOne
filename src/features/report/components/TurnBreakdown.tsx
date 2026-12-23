@@ -1,9 +1,8 @@
 import { locateQuote } from "@/shared/lib/evidence";
-import type { EvaluationView, MessageView, NextAction } from "@/features/interview/schemas";
+import type { NextAction } from "@/features/interview/schemas";
+import type { Turn } from "@/features/report/domain/turns";
 import type { Round } from "@/features/position/catalog";
 import { competenciesFor } from "@/features/interview/domain/scoring";
-
-export type Turn = { question: string; answer: MessageView; evaluation: EvaluationView };
 
 const NEXT_LABEL: Record<NextAction, string | null> = {
   follow_up: "Led to a follow-up",
