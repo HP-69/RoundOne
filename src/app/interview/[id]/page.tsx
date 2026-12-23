@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { InterviewRoom } from "@/components/InterviewRoom";
+import { deepgramConfigured } from "@/lib/env";
 import { getSession } from "@/lib/interviewService";
 
 export const metadata: Metadata = { title: "Interview" };
@@ -9,5 +10,5 @@ export default async function InterviewPage({ params }: { params: Promise<{ id: 
   const session = await getSession((await params).id);
   if (!session) notFound();
   if (session.status === "COMPLETED") redirect(`/report/${session.id}`);
-  return <InterviewRoom initialSession={session} />;
+  return <InterviewRoom initialSession={session} voiceAvailable={deepgramConfigured()} />;
 }
