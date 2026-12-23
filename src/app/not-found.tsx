@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Brand } from "@/components/Brand";
+import { Brand } from "@/shared/ui/Brand";
 
 export default function NotFound() {
   return (

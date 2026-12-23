@@ -1,4 +1,4 @@
-import type { Domain, Level } from "@/lib/schemas";
+import type { Domain, Level } from "@/features/interview/schemas";
 
 /** One code per answer: U = follow up, N = next topic, F = finish. */
 export type RoutePath = string;

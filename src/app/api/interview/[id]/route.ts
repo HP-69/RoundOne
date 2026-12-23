@@ -1,5 +1,5 @@
-import { ApiError, respond } from "@/lib/errors";
-import { getSession } from "@/lib/interviewService";
+import { ApiError, respond } from "@/server/http/respond";
+import { getSession } from "@/features/interview/server/service";
 
 export function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   return respond(async () => {
