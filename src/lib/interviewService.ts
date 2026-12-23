@@ -1,0 +1,225 @@
+import { z } from "zod";
+import type { Prisma } from "@/generated/prisma/client";
+import { runInterviewGraph } from "@/graph/interviewGraph";
+import type { CandidateAnswer, InterviewStateType } from "@/graph/state";
+import { db } from "./db";
+import { ApiError } from "./errors";
+import type { InterviewLlm } from "./interviewLlm";
+import { getLlm } from "./llm";
+import {
+  domainSchema,
+  evaluationSchema,
+  levelSchema,
+  MAX_TOPICS,
+  topicSchema,
+  type FinalReportData,
+  type SessionView,
+  type StartRequest,
+  type TurnRequest,
+  type VerdictBand,
+} from "./schemas";
+import { countFillerWords, countWords } from "./telemetry";
+
+const sessionInclude = {
+  messages: { orderBy: { sequence: "asc" } },
+  evaluations: { orderBy: { message: { sequence: "asc" } } },
+  report: true,
+} satisfies Prisma.InterviewSessionInclude;
+
+type SessionRow = Prisma.InterviewSessionGetPayload<{ include: typeof sessionInclude }>;
+
+const BAND_TO_DB = {
+  "Strong Hire": "STRONG_HIRE",
+  Hire: "HIRE",
+  "Lean No Hire": "LEAN_NO_HIRE",
+  "No Hire": "NO_HIRE",
+} as const satisfies Record<VerdictBand, string>;
+
+const BAND_FROM_DB = {
+  STRONG_HIRE: "Strong Hire",
+  HIRE: "Hire",
+  LEAN_NO_HIRE: "Lean No Hire",
+  NO_HIRE: "No Hire",
+} as const;
+
+const stringList = z.array(z.string());
+
+function toView(row: SessionRow): SessionView {
+  return {
+    id: row.id,
+    domain: domainSchema.parse(row.domain),
+    level: levelSchema.parse(row.level),
+    evaluator: row.evaluator,
+    status: row.status,
+    topics: z.array(topicSchema).parse(row.topics),
+    topicIndex: row.topicIndex,
+    followUpCount: row.followUpCount,
+    createdAt: row.createdAt.toISOString(),
+    completedAt: row.completedAt?.toISOString() ?? null,
+    messages: row.messages.map((m) => ({
+      id: m.id,
+      role: m.role,
+      content: m.content,
+      durationMs: m.durationMs,
+      wordCount: m.wordCount,
+      fillerWordCount: m.fillerWordCount,
+      responseLatencyMs: m.responseLatencyMs,
+    })),
+    evaluations: row.evaluations.map((e) => ({
+      id: e.id,
+      messageId: e.messageId,
+      topic: e.topic,
+      depthScore: e.depthScore,
+      accuracyScore: e.accuracyScore,
+      clarityScore: e.clarityScore,
+      tradeoffsScore: e.tradeoffsScore,
+      evidenceQuote: e.evidenceQuote,
+      feedback: e.feedback,
+      nextAction: e.nextAction,
+    })),
+    report: row.report && {
+      overallScore: row.report.overallScore,
+      verdictBand: BAND_FROM_DB[row.report.verdictBand],
+      strengths: stringList.parse(row.report.strengths),
+      weakAreas: stringList.parse(row.report.weakAreas),
+      nextSteps: stringList.parse(row.report.nextSteps),
+      avgWpm: row.report.avgWpm,
+      totalFillerWords: row.report.totalFillerWords,
+      avgResponseLatencyMs: row.report.avgResponseLatencyMs,
+    },
+  };
+}
+
+export async function getSession(id: string): Promise<SessionView | null> {
+  const row = await db().interviewSession.findUnique({ where: { id }, include: sessionInclude });
+  return row && toView(row);
+}
+
+export type SessionSummary = {
+  id: string;
+  domain: SessionView["domain"];
+  level: SessionView["level"];
+  createdAt: string;
+  status: SessionView["status"];
+  overallScore: number | null;
+  verdictBand: VerdictBand | null;
+};
+
+export async function listRecentSessions(limit = 6): Promise<SessionSummary[]> {
+  const rows = await db().interviewSession.findMany({
+    orderBy: { createdAt: "desc" },
+    take: limit,
+    include: { report: { select: { overallScore: true, verdictBand: true } } },
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    domain: domainSchema.parse(row.domain),
+    level: levelSchema.parse(row.level),
+    createdAt: row.createdAt.toISOString(),
+    status: row.status,
+    overallScore: row.report?.overallScore ?? null,
+    verdictBand: row.report ? BAND_FROM_DB[row.report.verdictBand] : null,
+  }));
+}
+
+export async function startInterview(request: StartRequest, llm: InterviewLlm = getLlm()): Promise<SessionView> {
+  const context = { domain: request.domain, level: request.level, resumeContext: request.resumeContext || null };
+  const state = await runInterviewGraph(llm, context);
+  const row = await db().interviewSession.create({
+    data: {
+      ...context,
+      evaluator: llm.name,
+      topics: state.topics,
+      currentTopic: state.topics[0].title,
+      maxTopics: MAX_TOPICS,
+      messages: { create: { role: "AI", sequence: 0, ...aiMessage(state) } },
+    },
+    include: sessionInclude,
+  });
+  return toView(row);
+}
+
+function aiMessage(state: InterviewStateType) {
+  const content = state.transcript.at(-1)!.content;
+  return { content, wordCount: countWords(content) };
+}
+
+export async function takeTurn(request: TurnRequest, llm: InterviewLlm = getLlm()): Promise<SessionView> {
+  const row = await db().interviewSession.findUnique({ where: { id: request.sessionId }, include: sessionInclude });
+  if (!row) throw new ApiError(404, "Interview not found");
+  if (row.status === "COMPLETED") throw new ApiError(409, "This interview is already finished");
+
+  const lastMessage = row.messages[row.messages.length - 1];
+  const pendingAnswers: CandidateAnswer[] = [];
+  if (request.action === "answer") {
+    if (request.questionId !== lastMessage.id) throw new ApiError(409, "This question was already answered");
+    pendingAnswers.push({
+      content: request.answer,
+      telemetry: {
+        wordCount: countWords(request.answer),
+        fillerWordCount: countFillerWords(request.answer),
+        durationMs: request.speech?.durationMs ?? null,
+        responseLatencyMs: request.speech?.responseLatencyMs ?? null,
+      },
+    });
+  } else if (row.evaluations.length === 0) {
+    throw new ApiError(409, "Answer at least one question before asking for a report");
+  }
+
+  const view = toView(row);
+  const state = await runInterviewGraph(llm, {
+    domain: view.domain,
+    level: view.level,
+    resumeContext: row.resumeContext,
+    topics: view.topics,
+    topicIndex: row.topicIndex,
+    followUpCount: row.followUpCount,
+    transcript: view.messages.map(({ role, content }) => ({ role, content })),
+    evaluations: view.evaluations.map((e) => evaluationSchema.parse(e)),
+    telemetry: view.messages.filter((m) => m.role === "CANDIDATE"),
+    pendingAnswers,
+    endRequested: request.action === "end",
+  });
+
+  await persistTurn(row, state, pendingAnswers[0], lastMessage.sequence);
+  return (await getSession(row.id))!;
+}
+
+/** Nothing is written until the whole graph step has succeeded, so a failed turn can simply be retried. */
+async function persistTurn(row: SessionRow, state: InterviewStateType, answer: CandidateAnswer | undefined, lastSequence: number) {
+  await db().$transaction(async (tx) => {
+    const claimed = await tx.interviewSession.updateMany({
+      where: { id: row.id, version: row.version, status: "IN_PROGRESS" },
+      data: {
+        version: { increment: 1 },
+        topicIndex: state.topicIndex,
+        followUpCount: state.followUpCount,
+        currentTopic: state.topics[state.topicIndex].title,
+        ...(state.report && { status: "COMPLETED", completedAt: new Date() }),
+      },
+    });
+    if (claimed.count === 0) throw new ApiError(409, "This question was already answered");
+
+    if (answer) {
+      await tx.message.create({
+        data: {
+          sessionId: row.id,
+          role: "CANDIDATE",
+          sequence: lastSequence + 1,
+          content: answer.content,
+          ...answer.telemetry,
+          evaluation: { create: { sessionId: row.id, ...state.evaluations.at(-1)! } },
+        },
+      });
+    }
+    if (state.report) {
+      await tx.finalReport.create({ data: { sessionId: row.id, ...reportRow(state.report) } });
+    } else {
+      await tx.message.create({
+        data: { sessionId: row.id, role: "AI", sequence: lastSequence + 2, ...aiMessage(state) },
+      });
+    }
+  });
+}
+
+const reportRow = (report: FinalReportData) => ({ ...report, verdictBand: BAND_TO_DB[report.verdictBand] });

@@ -1,0 +1,10 @@
+import { ApiError, respond } from "@/lib/errors";
+import { getSession } from "@/lib/interviewService";
+
+export function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  return respond(async () => {
+    const session = await getSession((await params).id);
+    if (!session) throw new ApiError(404, "Interview not found");
+    return session;
+  });
+}
