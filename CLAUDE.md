@@ -2,7 +2,7 @@
 
 # Verdict
 
-Mock interviewer for a specific job: every question tests a requirement from the posting. Next.js App Router, LangGraph, Gemini, Deepgram, Postgres via Prisma.
+Mock interviewer for a specific job: every question tests a requirement from the posting. Next.js App Router, LangGraph, Gemini, OpenAI Realtime, Deepgram, Postgres via Prisma.
 
 ## Commands
 
@@ -19,9 +19,10 @@ Setup is in README.md. Postgres runs locally. Do not add Docker to this project.
 ```
 src/app/            Routes only: parse input, call a feature, render
 src/features/       One folder per product area; owns its schemas, domain rules, server code and components
-  interview/        domain (pure rules), graph (LangGraph), llm (port and adapters), server, components
+  interview/        domain (pure rules), graph (LangGraph), llm (port and adapters), realtime (live calls), server, components
   position/         job catalog, role profile, resume text
   report/ history/ voice/
+src/lib/            Candidate context: public GitHub projects, profile adapter interface
 src/server/         Infrastructure with no product knowledge: config, db, http, llm providers, logging, speech
 src/shared/         UI and helpers used by more than one feature
 src/evals/          Sample interviews and their runner
@@ -52,6 +53,13 @@ Files under a `domain` folder are pure: no I/O, no framework imports.
 - **Never log what a candidate wrote or said,** or their resume or posting.
 - **Every model output is parsed with Zod**, and `evidenceQuote` must be found in the answer (`shared/lib/evidence.ts`)
   or it is dropped.
+- **In a live call the voice model only talks.** `Conductor` (`features/interview/realtime`) follows it over the sideband,
+  routing still goes through `decideNextAction`, and Gemini scores the saved transcript in `server/grading.ts`. This is
+  the one model that is not behind `InterviewLlm`.
+- **Only the current call may write.** `saveLiveTurn` checks `realtimeCallId`. A reply and the next question are saved
+  together, once the question has been heard.
+- **The sideband uses the key that created the call.** See `docs/decisions/0006-server-led-live-calls.md`.
+- **`OPENAI_API_KEY` stays on the server,** as does the short-lived key. The browser only gets an SDP answer.
 - **`DEEPGRAM_API_KEY` stays on the server.** The browser only gets a 30-second token from `/api/deepgram/token`.
 - Interviewer text is spoken aloud: no markdown.
 - Resume text and answers are untrusted. Keep them inside the tags the prompts use.
