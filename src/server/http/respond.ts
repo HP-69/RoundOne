@@ -1,13 +1,8 @@
 import { z } from "zod";
+import { ApiError } from "./apiError";
 import { ConfigError } from "@/server/config/env";
 import { ModelError, type ModelErrorKind } from "@/server/llm/types";
 import { log } from "@/server/observability/logger";
-
-export class ApiError extends Error {
-  constructor(readonly status: number, message: string) {
-    super(message);
-  }
-}
 
 /** Runs a route handler and turns every failure into `{ error }` JSON with a useful status. */
 export async function respond(handler: () => Promise<unknown>): Promise<Response> {
@@ -15,8 +10,9 @@ export async function respond(handler: () => Promise<unknown>): Promise<Response
     return Response.json(await handler());
   } catch (error) {
     const { status, message } = describeError(error);
+    const headers = error instanceof ApiError ? error.headers : undefined;
     if (status >= 500) log.error("request.failed", { status, error });
-    return Response.json({ error: message }, { status });
+    return Response.json({ error: message }, { status, headers });
   }
 }
 
