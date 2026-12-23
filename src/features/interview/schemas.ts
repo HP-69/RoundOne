@@ -1,40 +1,34 @@
 import { z } from "zod";
-
-export const DOMAINS = {
-  backend: { label: "Backend Systems", blurb: "APIs, databases, queues, failure modes" },
-  dsa: { label: "Data Structures & Algorithms", blurb: "Problem solving and complexity, out loud" },
-  frontend: { label: "Frontend", blurb: "Rendering, state, performance, accessibility" },
-  system_design: { label: "System Design", blurb: "Scaling, partitioning, consistency" },
-  devops: { label: "DevOps & Cloud", blurb: "Delivery, observability, incidents" },
-} as const;
-
-export const LEVELS = {
-  junior: { label: "Junior", blurb: "0–2 years" },
-  mid: { label: "Mid-level", blurb: "2–5 years" },
-  senior: { label: "Senior", blurb: "5–8 years" },
-  staff: { label: "Staff", blurb: "8+ years" },
-} as const;
-
-export type Domain = keyof typeof DOMAINS;
-export type Level = keyof typeof LEVELS;
-
-export const domainSchema = z.enum(Object.keys(DOMAINS) as [Domain, ...Domain[]]);
-export const levelSchema = z.enum(Object.keys(LEVELS) as [Level, ...Level[]]);
+import { positionInputSchema, type Position, type RoleProfile } from "@/features/position/schemas";
 
 export const SCRIPTED_EVALUATOR = "scripted";
 
-export const MAX_TOPICS = 5;
+export const TOPIC_COUNTS = [3, 5, 7] as const;
+export const DEFAULT_TOPICS = 5;
+export const MAX_TOPICS = 7;
 export const MAX_FOLLOW_UPS = 2;
 
 /* ---------- Graph and LLM outputs ---------- */
 
+export const QUESTION_KINDS = {
+  concept: "Explain how something works and why",
+  scenario: "Decide what to do in a realistic situation from this job",
+  debugging: "Work out why something is failing",
+  design: "Design a component or system and defend the choices",
+  experience: "Describe something they really did, and what came of it",
+} as const;
+export type QuestionKind = keyof typeof QUESTION_KINDS;
+
 export const topicSchema = z.object({
   title: z.string().trim().min(1).max(120).describe("Short topic name, 2 to 6 words"),
+  skill: z.string().trim().min(1).max(60).describe("The requirement this tests, copied exactly from the requirements list"),
+  kind: z.enum(Object.keys(QUESTION_KINDS) as [QuestionKind, ...QuestionKind[]]),
   focus: z.string().trim().min(1).max(400).describe("What a strong answer at this level should cover"),
+  reason: z.string().trim().min(1).max(240).describe("One sentence on why someone hiring for this job would ask it"),
 });
 export type Topic = z.infer<typeof topicSchema>;
 
-export const topicPlanSchema = z.object({ topics: z.array(topicSchema).length(MAX_TOPICS) });
+export const topicPlanSchema = (count: number) => z.object({ topics: z.array(topicSchema).length(count) });
 
 const score = z.number().int().min(1).max(5);
 export const rubricSchema = z.object({
@@ -55,6 +49,7 @@ export type NextAction = z.infer<typeof nextActionSchema>;
 
 export const evaluationSchema = rubricSchema.extend({
   topic: z.string(),
+  skill: z.string(),
   nextAction: nextActionSchema,
 });
 export type Evaluation = z.infer<typeof evaluationSchema>;
@@ -91,14 +86,12 @@ export type FinalReportData = z.infer<typeof finalReportSchema>;
 /* ---------- API inputs ---------- */
 
 export const MAX_ANSWER_CHARS = 12_000;
-export const MAX_CONTEXT_CHARS = 15_000;
-
-export const startRequestSchema = z.object({
-  domain: domainSchema,
-  level: levelSchema,
-  resumeContext: z.string().trim().max(MAX_CONTEXT_CHARS).optional(),
+export const startRequestSchema = positionInputSchema.extend({
+  topicCount: z.union(TOPIC_COUNTS.map((n) => z.literal(n))).default(DEFAULT_TOPICS),
 });
-export type StartRequest = z.infer<typeof startRequestSchema>;
+/** What a client sends; defaults may be left out. */
+export type StartRequest = z.input<typeof startRequestSchema>;
+export type StartInput = z.output<typeof startRequestSchema>;
 
 /** Timings measured in the browser from Deepgram word timestamps. Absent for typed answers. */
 export const speechTimingSchema = z.object({
@@ -136,8 +129,8 @@ export type EvaluationView = Evaluation & { id: string; messageId: string };
 
 export type SessionView = {
   id: string;
-  domain: Domain;
-  level: Level;
+  position: Omit<Position, "jobDescription" | "resume">;
+  roleProfile: RoleProfile;
   evaluator: string;
   status: "IN_PROGRESS" | "COMPLETED";
   topics: Topic[];

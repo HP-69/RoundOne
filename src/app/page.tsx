@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { Brand, DemoNotice } from "@/shared/ui/Brand";
-import { SetupForm } from "@/features/position/components/SetupForm";
+import { SetupForm } from "@/features/interview/components/SetupForm";
 import { VerdictBadge } from "@/features/report/components/VerdictBadge";
 import { isDemoMode } from "@/server/config/env";
 import { listRecentSessions, type SessionSummary } from "@/features/interview/server/service";
-import { DOMAINS, LEVELS } from "@/features/interview/schemas";
+import { roleName, roundName } from "@/features/position/format";
 
 export const dynamic = "force-dynamic";
 
@@ -24,10 +24,10 @@ export default async function HomePage() {
       <main className="grid gap-x-16 gap-y-12 pt-6 lg:grid-cols-[1fr_22rem] lg:pt-10">
         <div>
           <h1 className="max-w-2xl font-display text-4xl leading-[1.05] font-bold tracking-tight sm:text-6xl">
-            Practise the interview out loud.
+            Practise for the job you want.
           </h1>
           <p className="mt-5 mb-10 max-w-xl text-lg text-muted">
-            Verdict covers five topics, digs in when an answer is thin, and scores you with quotes from what you actually said.
+            Paste the posting. Verdict works out what the job needs, interviews you on it out loud, and scores you with quotes from what you said.
           </p>
           <SetupForm />
         </div>
@@ -75,9 +75,9 @@ function RecentList({ sessions }: { sessions: SessionSummary[] | null }) {
           <li key={s.id}>
             <Link href={done ? `/report/${s.id}` : `/interview/${s.id}`} className="group flex items-center justify-between gap-3 py-3">
               <span className="min-w-0">
-                <span className="block truncate font-medium group-hover:text-pine group-hover:underline">{DOMAINS[s.domain].label}</span>
+                <span className="block truncate font-medium group-hover:text-pine group-hover:underline">{roleName(s.position)}</span>
                 <span className="block text-sm text-muted">
-                  {LEVELS[s.level].label}, {new Date(s.createdAt).toLocaleDateString("en", { month: "short", day: "numeric" })}
+                  {roundName(s.position)}, {new Date(s.createdAt).toLocaleDateString("en", { month: "short", day: "numeric" })}
                 </span>
               </span>
               {s.verdictBand ? <VerdictBadge band={s.verdictBand} /> : <span className="text-sm font-semibold text-pine">Resume</span>}

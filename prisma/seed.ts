@@ -3,13 +3,14 @@ import { SAMPLES } from "@/evals/samples";
 import { db } from "@/server/db/client";
 import { startInterview, takeTurn } from "@/features/interview/server/service";
 import { createScriptedLlm } from "@/features/interview/llm/scripted";
+import { startRequestSchema } from "@/features/interview/schemas";
 import { countWords } from "@/features/interview/domain/telemetry";
 
 /** Adds one finished sample interview, played through the real service with the scripted evaluator. */
 async function main() {
   const sample = SAMPLES.find((s) => s.name === "Fades after three topics")!;
   const llm = createScriptedLlm();
-  let session = await startInterview({ domain: sample.domain, level: sample.level }, llm);
+  let session = await startInterview(startRequestSchema.parse(sample), llm);
 
   for (let turn = 0; session.status === "IN_PROGRESS"; turn++) {
     const attempts = sample.answers[session.topicIndex];
