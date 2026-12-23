@@ -5,7 +5,7 @@ import type { CandidateAnswer, InterviewStateType } from "@/features/interview/g
 import { db } from "@/server/db/client";
 import { ApiError } from "@/server/http/respond";
 import type { InterviewLlm } from "@/features/interview/llm/port";
-import { getLlm } from "@/features/interview/llm/gemini";
+import { getInterviewer } from "@/features/interview/llm";
 import {
   domainSchema,
   evaluationSchema,
@@ -122,7 +122,7 @@ export async function listRecentSessions(limit = 6): Promise<SessionSummary[]> {
   }));
 }
 
-export async function startInterview(request: StartRequest, llm: InterviewLlm = getLlm()): Promise<SessionView> {
+export async function startInterview(request: StartRequest, llm: InterviewLlm = getInterviewer()): Promise<SessionView> {
   const context = { domain: request.domain, level: request.level, resumeContext: request.resumeContext || null };
   const state = await runInterviewGraph(llm, context);
   const row = await db().interviewSession.create({
@@ -144,7 +144,7 @@ function aiMessage(state: InterviewStateType) {
   return { content, wordCount: countWords(content) };
 }
 
-export async function takeTurn(request: TurnRequest, llm: InterviewLlm = getLlm()): Promise<SessionView> {
+export async function takeTurn(request: TurnRequest, llm: InterviewLlm = getInterviewer()): Promise<SessionView> {
   const row = await db().interviewSession.findUnique({ where: { id: request.sessionId }, include: sessionInclude });
   if (!row) throw new ApiError(404, "Interview not found");
   if (row.status === "COMPLETED") throw new ApiError(409, "This interview is already finished");

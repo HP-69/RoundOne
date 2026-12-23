@@ -16,7 +16,7 @@ export function DemoNotice({ className = "" }: { className?: string }) {
   return (
     <p className={`rounded-lg bg-marker px-4 py-2.5 text-sm text-ink ${className}`}>
       <strong>Demo mode.</strong> Questions are fixed and scores come from keyword matching, not an AI model. Set
-      GEMINI_API_KEY and LLM_PROVIDER=&quot;gemini&quot; for real evaluations.
+      GEMINI_API_KEY or GROQ_API_KEY and remove LLM_PROVIDERS=&quot;scripted&quot; for real evaluations.
     </p>
   );
 }
