@@ -75,6 +75,7 @@ function toView(row: SessionRow): SessionView {
       wordCount: m.wordCount,
       fillerWordCount: m.fillerWordCount,
       responseLatencyMs: m.responseLatencyMs,
+      skipped: m.skipped,
     })),
     evaluations: row.evaluations.map((e) => ({
       id: e.id,
@@ -87,6 +88,8 @@ function toView(row: SessionRow): SessionView {
       tradeoffsScore: e.tradeoffsScore,
       evidenceQuote: e.evidenceQuote,
       feedback: e.feedback,
+      strongerAnswer: e.strongerAnswer,
+      evaluatedBy: e.evaluatedBy,
       nextAction: e.nextAction,
     })),
     report: row.report && {
@@ -185,6 +188,13 @@ export async function takeTurn(request: TurnRequest, llm: InterviewLlm = getInte
         responseLatencyMs: request.speech?.responseLatencyMs ?? null,
       },
     });
+  } else if (request.action === "skip") {
+    if (request.questionId !== lastMessage.id) throw new ApiError(409, "This question was already answered");
+    pendingAnswers.push({
+      content: "(Skipped)",
+      skipped: true,
+      telemetry: { wordCount: 0, fillerWordCount: 0, durationMs: null, responseLatencyMs: null },
+    });
   } else if (row.evaluations.length === 0) {
     throw new ApiError(409, "Answer at least one question before asking for a report");
   }
@@ -230,6 +240,7 @@ async function persistTurn(row: SessionRow, state: InterviewStateType, answer: C
           role: "CANDIDATE",
           sequence: lastSequence + 1,
           content: answer.content,
+          skipped: answer.skipped ?? false,
           ...answer.telemetry,
           evaluation: { create: { sessionId: row.id, ...state.evaluations.at(-1)! } },
         },

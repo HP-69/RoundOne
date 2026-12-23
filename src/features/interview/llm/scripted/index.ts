@@ -37,7 +37,7 @@ export function createScriptedLlm(): InterviewLlm {
 
     async evaluate({ topic, answer }) {
       const words = tokenize(answer);
-      const { keywords } = scriptedTopic(topic.skill);
+      const { keywords, focus } = scriptedTopic(topic.skill);
       const text = words.join(" ");
       const hits = keywords.filter((k) => text.includes(k));
       const tradeoffs = answer.match(TRADEOFF_WORDS)?.length ?? 0;
@@ -49,7 +49,7 @@ export function createScriptedLlm(): InterviewLlm {
       const best = sentences.reduce((a, b) => (hitsIn(b) > hitsIn(a) ? b : a)).trim();
       const missing = keywords.filter((k) => !hits.includes(k)).slice(0, 2);
 
-      return {
+      const rubric = {
         depthScore: clamp(1 + hits.length * 0.7 + length),
         accuracyScore: clamp(1.5 + hits.length * 0.6 + length),
         clarityScore: clamp(2 + length * 2.5 - fillerRate * 15),
@@ -58,7 +58,9 @@ export function createScriptedLlm(): InterviewLlm {
         feedback: hits.length
           ? `You brought in ${hits.slice(0, 3).join(", ")}, which is on target.${missing.length ? ` Next time, also explain where ${missing.join(" and ")} fit in.` : ""}`
           : `This stayed general. Name the mechanism involved, for example ${missing.join(" or ")}, and explain how it works.`,
+        strongerAnswer: `A strong answer covers ${focus.charAt(0).toLowerCase()}${focus.slice(1)}. Expect to mention ${keywords.slice(0, 4).join(", ")}.`,
       };
+      return { rubric, model: SCRIPTED_EVALUATOR };
     },
 
     async askQuestion({ position, mode, topic, transcript }) {

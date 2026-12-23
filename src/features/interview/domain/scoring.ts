@@ -30,8 +30,10 @@ export function decideNextAction(input: {
   followUpCount: number;
   topicIndex: number;
   topicCount: number;
+  skipped?: boolean;
 }): NextAction {
-  if (input.depthScore < 3 && input.followUpCount < MAX_FOLLOW_UPS) return "follow_up";
+  // Someone who skipped has said they have nothing to add, so probing further is pointless.
+  if (!input.skipped && input.depthScore < 3 && input.followUpCount < MAX_FOLLOW_UPS) return "follow_up";
   if (input.topicIndex < input.topicCount - 1) return "next_topic";
   return "finish";
 }
