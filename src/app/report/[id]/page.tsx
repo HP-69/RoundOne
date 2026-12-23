@@ -5,7 +5,7 @@ import { CompetencyRadar, TurnBars } from "@/components/AnalyticsCharts";
 import { Brand } from "@/components/Brand";
 import { TurnBreakdown, type Turn } from "@/components/TurnBreakdown";
 import { VerdictBadge } from "@/components/VerdictBadge";
-import { getSession } from "@/lib/interviewService";
+import { getSession } from "@/features/interview/server/service";
 import { DOMAINS, LEVELS, SCRIPTED_EVALUATOR, type SessionView } from "@/features/interview/schemas";
 import { competencyAverages, turnAverage } from "@/features/interview/domain/scoring";
 
