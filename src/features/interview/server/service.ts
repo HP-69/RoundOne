@@ -274,7 +274,7 @@ async function createSession(
 ) {
   const { position, topicCount } = state;
   const profile = state.profile!;
-  const row = await db().interviewSession.create({
+  const { id } = await db().interviewSession.create({
     data: {
       visitorId: visitor,
       practiceOfId,
@@ -297,9 +297,10 @@ async function createSession(
       difficulty: state.difficulty,
       messages: { create: { role: "AI", sequence: 0, ...aiMessage(state) } },
     },
-    include: sessionInclude,
+    select: { id: true },
   });
-  return toView(row);
+  // Read separately: inside the write's transaction, Prisma would overlap queries on one connection.
+  return (await getSession(id, visitor))!;
 }
 
 const contextFrom = (profile: RoleProfile, github: GithubBrief | null): CandidateContext => ({
