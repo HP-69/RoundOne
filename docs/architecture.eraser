@@ -1,0 +1,138 @@
+// Verdict — System Architecture (Eraser.io Architecture Diagram)
+// Open at https://app.eraser.io -> New File -> Diagram -> Paste this content.
+// Covers: Browser, Next.js App Router, Proxy, Feature Modules, LangGraph Engine,
+// Live Calls, LLM Failover Generator, External AI/Speech Providers, GitHub, and PostgreSQL (Prisma 7).
+
+title Verdict — Full System Architecture
+direction right
+
+Client [color: blue] {
+  Browser [icon: chrome, color: blue] {
+    Pages [icon: layout, label: "App Router Pages\n/ · /interview/[id] · /report/[id] · /history"]
+    AudioWorklet [icon: mic, label: "AudioWorklet\npublic/pcm-worklet.js\n100 ms linear16 PCM"]
+    LiveTranscriber [icon: activity, label: "LiveTranscriber\nBacklog queue + Deepgram SDK"]
+    SpeechOutput [icon: volume-2, label: "BrowserSpeechOutput\nSentence-chunked Web Speech TTS"]
+    RealtimeCall [icon: phone, label: "RealtimeCall\nWebRTC audio + AudioContext meters"]
+  }
+}
+
+Edge [color: purple] {
+  Proxy [icon: shield, label: "src/proxy.ts\nverdict_visitor httpOnly cookie\nx-verdict-visitor header\nPer-request CSP nonce"]
+  Headers [icon: lock, label: "Static Security Headers\nHSTS · X-Frame-Options DENY\nPermissions-Policy: mic=(self)"]
+}
+
+AppServer [color: green, label: "Next.js 16.5 App Server (stateless, except for live calls)"] {
+  Routes [icon: server, label: "src/app/api/*\nThin Route Handlers\nparseBody · enforceRateLimit · respond"] {
+    StartAPI [label: "POST /api/interview/start"]
+    TurnAPI [label: "POST /api/interview/turn\n+ after(prepareNextQuestion)"]
+    SessionAPI [label: "GET · DELETE /api/interview/[id]"]
+    PracticeAPI [label: "POST /api/interview/[id]/practice\n+ after(prepareNextQuestion)"]
+    ExportAPI [label: "GET /api/interview/[id]/export"]
+    FinishAPI [label: "POST /api/interview/[id]/finish"]
+    FallbackAPI [label: "POST /api/interview/[id]/fallback"]
+    RealtimeAPI [label: "POST /api/realtime/session\nSDP offer -> answer, never a key"]
+    GithubAPI [label: "POST /api/candidate/github"]
+    TokenAPI [label: "POST /api/deepgram/token"]
+    ResumeAPI [label: "POST /api/resume/extract\nunpdf in-memory · 4 MB / 15 pp"]
+    HealthAPI [label: "GET /api/health"]
+  }
+
+  Features [icon: layers, label: "src/features/* (Product Modules)"] {
+    InterviewSvc [icon: cpu, label: "interview/server/service.ts\nHydrate -> Run -> Atomic Persist"]
+    LiveCalls [icon: phone-call, label: "interview/server/liveCalls.ts\n+ realtime/conductor.ts\nOne per call, held in this process"]
+    Grading [icon: award, label: "interview/server/grading.ts\nScores the saved transcript"]
+    LangGraph [icon: git-branch, label: "interview/graph/\nStateGraph (no checkpointer)\nroleAnalyst · contextLoader · intro\nrubricEvaluator · interviewer · report"]
+    DomainRules [icon: check-square, label: "interview/domain/ (Pure TS)\ndepth.ts · scoring.ts\ntelemetry.ts · introduction.ts"]
+    PositionMod [icon: briefcase, label: "position/\ncatalog.ts · roleProfile.ts\nextractText.ts"]
+    ReportMod [icon: bar-chart-2, label: "report/\nroleFit.ts · turns.ts · markdown.ts"]
+    HistoryMod [icon: clock, label: "history/\ndomain.ts (score trend)"]
+    LlmPort [icon: plug, label: "interview/llm/\nInterviewLlm port\naiInterviewer.ts (prompts + MANNER)\nscripted/ (offline demo mode)"]
+  }
+
+  Infra [icon: settings, label: "src/server/* (Domain-Agnostic Infra)"] {
+    RateLimiter [icon: gauge, label: "http/rateLimit.ts\nAtomic fixed-window\nvisitor + optional IP"]
+    Generator [icon: refresh-cw, label: "llm/generator.ts\nProvider failover\n1 corrective retry · 60s cooldown\n12s interactive timeout"]
+    JsonSchema [icon: code, label: "llm/jsonSchema.ts\nZod -> JSON Schema\nwithoutLimits() for strict mode"]
+    DeepgramSrv [icon: key, label: "speech/deepgram.ts\nmintStreamingToken()\n30s TTL grant"]
+    OpenAiSrv [icon: key, label: "realtime/openai.ts\nclient_secrets · calls · sideband"]
+    GithubSrv [icon: github, label: "src/lib/githubContext.ts\nTop repos, languages, READMEs"]
+    Logger [icon: file-text, label: "observability/logger.ts\nJSON lines · X-Request-Id\nZero candidate PII"]
+    PrismaClient [icon: database, label: "db/client.ts\nPrisma 7 + @prisma/adapter-pg"]
+  }
+}
+
+Data [color: teal, label: "Persistence (Shared Across Instances)"] {
+  Postgres [icon: postgres, color: teal, label: "PostgreSQL\nInterviewSession (version lock)\nMessage · TurnEvaluation\nFinalReport · RateLimit"]
+}
+
+External [color: orange, label: "External APIs"] {
+  Gemini [icon: sparkles, color: orange, label: "Google Gemini API\ngemini-3.5-flash-lite\n(Primary LLM)"]
+  Groq [icon: zap, color: orange, label: "Groq Chat Completions\nopenai/gpt-oss-120b\n(Failover LLM)"]
+  Deepgram [icon: radio, color: orange, label: "Deepgram API & WSS\nnova-3 streaming STT\ninterim_results · filler_words"]
+  OpenAI [icon: openai, color: orange, label: "OpenAI Realtime\ngpt-realtime-2.1-mini"]
+  GitHub [icon: github, color: orange, label: "GitHub REST API"]
+}
+
+// Client -> Edge -> Server
+Pages > Proxy: HTTPS requests
+Proxy > Headers: attaches nonce CSP
+Headers > Routes: validated visitorId + nonce
+
+// Voice direct streaming path (audio never touches app server)
+AudioWorklet > LiveTranscriber: 100 ms PCM + level
+LiveTranscriber > TokenAPI: POST { sessionId }
+TokenAPI > DeepgramSrv: mint 30s token
+DeepgramSrv > Deepgram: auth.v1.tokens.grant(ttl=30s)
+LiveTranscriber <> Deepgram: WSS wss://api.deepgram.com (direct PCM -> words)
+Pages > SpeechOutput: speak(interviewer text)
+
+// Live conversation: audio goes straight to OpenAI, the server leads over the sideband
+Pages > RealtimeCall: start talking
+RealtimeCall > RealtimeAPI: POST { sessionId, sdpOffer }
+RealtimeCall <> OpenAI: WebRTC audio
+RealtimeAPI > LiveCalls: connectLiveCall()
+LiveCalls > OpenAiSrv: placeCall()
+OpenAiSrv <> OpenAI: WSS /v1/realtime?call_id=
+LiveCalls > DomainRules: decideNextAction
+LiveCalls > PrismaClient: saveLiveTurn()
+FinishAPI > Grading: finishInterview()
+FallbackAPI > Grading: continueWithout()
+Grading > LlmPort: gradeAnswers()
+Grading > LangGraph: report
+
+// GitHub projects
+GithubAPI > GithubSrv: githubBriefFor()
+InterviewSvc > GithubSrv: githubBriefFor()
+GithubSrv > GitHub: REST
+
+// Routes -> Services & Infra
+StartAPI > InterviewSvc: startInterview()
+TurnAPI > InterviewSvc: takeTurn()
+SessionAPI > InterviewSvc: getSession / deleteSession
+PracticeAPI > InterviewSvc: practiseAgain()
+ExportAPI > ReportMod: reportToMarkdown()
+ResumeAPI > PositionMod: extractDocumentText()
+Routes > RateLimiter: enforceRateLimit()
+HealthAPI > Postgres: SELECT 1
+
+// Feature internals
+InterviewSvc > LangGraph: invoke(hydrated state)
+LangGraph > DomainRules: decideNextAction / depth / scoring
+LangGraph > PositionMod: catalog / verifyProfile / alignTopics
+LangGraph > LlmPort: analyseRole / planTopics / evaluate / ask / report
+TurnAPI --> InterviewSvc: after() -> prepareNextQuestion()
+PracticeAPI --> InterviewSvc: after() -> prepareNextQuestion()
+InterviewSvc > ReportMod: assessRoleFit / skillsToPractise
+Pages > HistoryMod: trendForMainRole()
+
+// LLM failover path
+LlmPort > Generator: createGenerator(models)
+Generator > JsonSchema: toJsonSchema() / withoutLimits()
+Generator > Gemini: 1st choice (structured JSON)
+Generator --> Groq: failover on error / 429 cooldown
+
+// Observability & DB
+InterviewSvc > PrismaClient: $transaction (optimistic version lock)
+RateLimiter > PrismaClient: upsert(key, windowStart)
+PrismaClient > Postgres: SQL queries
+AppServer > Logger: structured JSON logs (ids, ms, tokens)
