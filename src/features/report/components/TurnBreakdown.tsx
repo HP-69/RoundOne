@@ -27,9 +27,9 @@ export function TurnBreakdown({ turns }: { turns: Turn[] }) {
           <div className="mt-5 grid gap-x-10 gap-y-6 lg:grid-cols-[1fr_17rem]">
             <div>
               <p className="leading-relaxed break-words whitespace-pre-line">
-                <HighlightedAnswer answer={answer.content} quote={evaluation.evidenceQuote} />
+                {answer.skipped ? <span className="text-muted italic">You skipped this question.</span> : <HighlightedAnswer answer={answer.content} quote={evaluation.evidenceQuote} />}
               </p>
-              {!evaluation.evidenceQuote && <p className="mt-2 text-sm text-muted">The evaluator cited no specific passage.</p>}
+              {!evaluation.evidenceQuote && !answer.skipped && <p className="mt-2 text-sm text-muted">The evaluator cited no specific passage.</p>}
               <p className="mt-5 border-t border-line pt-4 leading-relaxed">
                 <strong>Coaching: </strong>
                 {evaluation.feedback}
