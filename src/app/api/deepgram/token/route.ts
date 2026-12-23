@@ -1,3 +1,4 @@
+import { enforceRateLimit } from "@/server/http/rateLimit";
 import { z } from "zod";
 import { mintStreamingToken } from "@/server/speech/deepgram";
 import { ApiError } from "@/server/http/apiError";
@@ -14,6 +15,7 @@ export function POST(request: Request) {
     const { sessionId } = await parseBody(request, tokenRequestSchema);
     const session = await getSession(sessionId, await visitorId());
     if (session?.status !== "IN_PROGRESS") throw new ApiError(404, "No interview in progress with that id");
+    await enforceRateLimit("voice");
     return mintStreamingToken();
   });
 }
