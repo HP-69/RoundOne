@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { InterviewRoom } from "@/components/InterviewRoom";
+import { InterviewRoom } from "@/features/interview/components/InterviewRoom";
 import { deepgramConfigured } from "@/server/config/env";
 import { getSession } from "@/features/interview/server/service";
 

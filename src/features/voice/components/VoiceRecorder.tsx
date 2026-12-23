@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import type { LiveTranscript } from "@/components/TranscriptPanel";
+import type { LiveTranscript } from "@/features/interview/components/TranscriptPanel";
 import { LiveTranscriber, type SpokenAnswer } from "@/features/voice/liveTranscriber";
 
 type Props = {
