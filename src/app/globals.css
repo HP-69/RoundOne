@@ -1,26 +1,88 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-heading);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@theme {
+  --color-paper: #f3f6f4;
+  --color-surface: #ffffff;
+  --color-ink: #12211d;
+  --color-muted: #52625c;
+  --color-line: #d8e0dc;
+  --color-pine: #0c5a4b;
+  --color-pine-deep: #084235;
+  --color-pine-soft: #e2efea;
+  --color-marker: #ffe27a;
+
+  /* Interview room */
+  --color-room: #0a1d19;
+  --color-room-raised: #112a24;
+  --color-room-line: #244139;
+  --color-room-text: #eaf3ef;
+  --color-room-muted: #9db5ac;
+  --color-mint: #6fe0bd;
+}
+
+:root {
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  label:has(input) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-pine);
+    outline-offset: 2px;
+  }
+
+  .room :focus-visible {
+    outline-color: var(--color-mint);
+  }
+}
+
+/* Evidence is always shown as highlighter over the candidate's own words. */
+@utility marker {
+  background: var(--color-marker);
+  color: var(--color-ink);
+  border-radius: 2px;
+  padding: 0.08em 0.15em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+@keyframes breathe {
+  50% {
+    transform: scale(1.06);
+    opacity: 0.75;
+  }
+}
+
+@utility animate-breathe {
+  animation: breathe 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
