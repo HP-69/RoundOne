@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { locateQuote } from "@/features/interview/domain/evidence";
+import { locateQuote } from "@/shared/lib/evidence";
 import { toSpeakable } from "@/features/interview/llm/aiInterviewer";
 import { bandForScore, decideNextAction, reconcileBand } from "@/features/interview/domain/scoring";
 import { aggregateSpeech, countFillerWords, countWords, wordsPerMinute } from "@/features/interview/domain/telemetry";
