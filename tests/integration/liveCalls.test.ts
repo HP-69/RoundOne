@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createScriptedLlm } from "@/features/interview/llm/scripted";
 import { startRequestSchema } from "@/features/interview/schemas";
+import { continueWithout, finishInterview } from "@/features/interview/server/grading";
 import { connectLiveCall, saveLiveTurn } from "@/features/interview/server/liveCalls";
 import { getSession, startInterview, takeTurn } from "@/features/interview/server/service";
 import { db } from "@/server/db/client";
@@ -113,5 +114,91 @@ describe("a live call", () => {
     const turn = { answer: null, question: "Late?", state: { ...state, asked: [] }, ended: false };
     await expect(saveLiveTurn(session.id, "rtc_old", turn)).rejects.toThrow(/taken over/);
     expect((await getSession(session.id, visitor))!.messages).toHaveLength(1);
+  });
+
+  describe("once it is over", () => {
+    /** A live interview with some turns already saved. */
+    async function withAnswers(visitor: string, answers: string[]) {
+      const session = await start(visitor);
+      await db().interviewSession.update({ where: { id: session.id }, data: { realtimeCallId: "rtc" } });
+      const asked: { difficulty: 1 | 2 | 3; solidity: number }[] = [];
+      const base = { topicIndex: 0, clarifications: 0, introduced: true };
+      const said = (content: string, tested: { solidity: 1 | 2 | 3; skipped: boolean } | null) => ({
+        content,
+        telemetry: { wordCount: 5, fillerWordCount: 0, durationMs: 3000, responseLatencyMs: 500 },
+        tested: tested && { topicIndex: 0, difficulty: 1 as const, ...tested },
+      });
+      const save = (turn: Parameters<typeof saveLiveTurn>[2]) => saveLiveTurn(session.id, "rtc", turn);
+      await save({
+        answer: said("I am Ada.", null),
+        question: "Q1?",
+        state: { ...base, difficulty: 1, asked },
+        ended: false,
+      });
+      for (const [i, content] of answers.entries()) {
+        const skipped = content === "skip";
+        asked.push({ difficulty: 1, solidity: 2 });
+        await save({
+          answer: said(content, { solidity: 2, skipped }),
+          question: `Q${i + 2}?`,
+          state: { ...base, difficulty: 1, asked: [...asked] },
+          ended: false,
+        });
+      }
+      return (await getSession(session.id, visitor))!;
+    }
+
+    it("scores every saved answer and writes the report", async () => {
+      const visitor = randomUUID();
+      const session = await withAnswers(visitor, ["Kafka is a log split into partitions.", "skip"]);
+      expect(session).toMatchObject({ answered: 2, evaluations: [] });
+      const done = await finishInterview(session.id, visitor, llm);
+      expect(done).toMatchObject({ status: "COMPLETED", answered: 2, report: { avgResponseLatencyMs: 500 } });
+      expect(done.evaluations.map((e) => [e.skill, e.evaluatedBy, e.nextAction])).toEqual([
+        ["Kafka", "scripted", "follow_up"],
+        ["Kafka", "rule: skipped", "follow_up"],
+      ]);
+      expect(done.messages.find((m) => m.id === done.evaluations[0].messageId)!.content).toContain(
+        done.evaluations[0].evidenceQuote,
+      );
+      await expect(finishInterview(session.id, visitor, llm)).resolves.toEqual(done);
+      await expect(finishInterview(session.id, randomUUID(), llm)).rejects.toMatchObject({ status: 404 });
+    });
+
+    it("writes nothing when grading fails, and leaves out requests to reword a question", async () => {
+      const visitor = randomUUID();
+      const session = await withAnswers(visitor, ["What do you mean?", "It is a log."]);
+      const broken = { ...llm, synthesizeReport: vi.fn().mockRejectedValue(new Error("down")) };
+      await expect(finishInterview(session.id, visitor, broken)).rejects.toThrow("down");
+      await expect(getSession(session.id, visitor)).resolves.toEqual(session);
+      expect((await finishInterview(session.id, visitor, llm)).evaluations).toHaveLength(1);
+    });
+
+    it("has nothing to report before a question has been answered", async () => {
+      const visitor = randomUUID();
+      const session = await withAnswers(visitor, []);
+      await expect(finishInterview(session.id, visitor, llm)).rejects.toMatchObject({ status: 409 });
+    });
+
+    it("carries on by typing from the same question, keeping its place on the ladder", async () => {
+      const visitor = randomUUID();
+      const session = await withAnswers(visitor, ["Kafka is a log."]);
+      const typed = await continueWithout(session.id, visitor, "text_demo", llm);
+      expect(typed).toMatchObject({ transportMode: "text_demo", followUpCount: 1 });
+      expect(typed.evaluations).toHaveLength(1);
+      expect(typed.messages.at(-1)!.content).toBe("Q2?");
+      const answer = { sessionId: typed.id, questionId: typed.messages.at(-1)!.id, answer: "No idea." };
+      const next = await takeTurn({ action: "answer", ...answer }, visitor, llm);
+      expect(next).toMatchObject({ topicIndex: 1, followUpCount: 0 });
+    });
+
+    it("asks the question that was due when the call dropped before it could be asked", async () => {
+      const visitor = randomUUID();
+      const session = await withAnswers(visitor, ["Kafka is a log."]);
+      await db().message.delete({ where: { id: session.messages.at(-1)!.id } });
+      const typed = await continueWithout(session.id, visitor, "text_demo", llm);
+      expect(typed.messages.at(-1)).toMatchObject({ role: "AI" });
+      expect(typed.messages.at(-1)!.content).toContain("stay on that");
+    });
   });
 });

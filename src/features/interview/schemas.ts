@@ -107,6 +107,20 @@ export const answerReviewSchema = z.object({
   followUp: z.string().trim().max(500).describe("What to say next, following the instructions. May be an empty string"),
 });
 
+/** One grade per answer of a finished call. */
+export const gradesSchema = (count: number) =>
+  z.object({
+    grades: z
+      .array(
+        z.object({
+          number: z.number().int().describe("The number of the answer being graded"),
+          kind: answerReviewSchema.shape.kind,
+          ...rubricSchema.shape,
+        }),
+      )
+      .length(count),
+  });
+
 /** follow_up stays at the same depth or eases off; go_deeper asks something harder on the same topic. */
 export const nextActionSchema = z.enum(["follow_up", "go_deeper", "next_topic", "finish"]);
 export type NextAction = z.infer<typeof nextActionSchema>;
@@ -206,6 +220,10 @@ export const liveCallRequestSchema = z.object({
 
 /* ---------- API output ---------- */
 
+/** Where a live call can go when it can't continue. */
+export const fallbackRequestSchema = z.object({ transportMode: transportModeSchema.exclude(["realtime"]) });
+export type FallbackMode = z.infer<typeof fallbackRequestSchema>["transportMode"];
+
 export type LiveCallAnswer = {
   sdpAnswer: string;
   /** The call ends by itself after this long. */
@@ -244,6 +262,8 @@ export type SessionView = {
   transportMode: TransportMode;
   /** The conversation is over, though the report may not be written yet. */
   endedAt: string | null;
+  /** How many answers there are to score, whether or not that has happened yet. */
+  answered: number;
   /** Public repositories the interviewer knows about. */
   repos: { name: string; url: string }[];
   messages: MessageView[];

@@ -48,6 +48,62 @@ describe("AI interviewer prompts", () => {
     expect(task().check?.({ ...review, evidenceQuote: "never said" })).toMatch(/does not appear/);
   });
 
+  it("grades a finished call in one request, matching grades to answers by number", async () => {
+    const grade = (number: number, depth: number, kind = "answer") => ({ number, kind, ...rubric(depth) });
+    const { llm, task } = interviewer({ grades: [grade(2, 5), grade(1, 2), grade(3, 1, "clarification")] });
+    const given = (answer: string) => ({ topic, difficulty: 1 as const, question: "How?", answer });
+    const github = {
+      username: "ada",
+      name: "",
+      bio: "",
+      profileUrl: "",
+      languages: [],
+      repos: [
+        {
+          name: "nano-db",
+          url: "",
+          description: "A database",
+          stars: 0,
+          updatedAt: "",
+          stack: ["Go"],
+          patterns: ["B+ tree"],
+          highlights: [],
+          readmeExcerpt: "",
+        },
+      ],
+    };
+    const grades = await llm.gradeAnswers({
+      ...job,
+      github,
+      transcript: [],
+      answers: [given("First."), given("Second."), given("Pardon?")],
+    });
+    expect(grades.map((g) => [g.rubric.depthScore, g.clarification])).toEqual([
+      [2, false],
+      [5, false],
+      [1, true],
+    ]);
+    const { prompt, system, check } = task();
+    expect(prompt).toMatch(/<github>\nRepository nano-db/);
+    expect(system).toContain("not what the resume or their projects claim");
+    expect(prompt).toMatch(/Answer 2[\s\S]*<candidate_answer>\nSecond\.\n<\/candidate_answer>/);
+    expect(check?.({ grades: [grade(1, 3), grade(2, 3), grade(2, 3)] })).toMatch(/no grade for answer 3/);
+    const invented = { ...grade(1, 3), evidenceQuote: "never said" };
+    expect(check?.({ grades: [invented, grade(2, 3), grade(3, 3)] })).toMatch(/answer 1: .*does not appear/);
+  });
+
+  it("splits a long call into several requests and keeps the order", async () => {
+    const generate = vi.fn(async (task: StructuredTask<unknown>) => {
+      const count = task.prompt.match(/^Answer \d+$/gm)!.length;
+      const grades = Array.from({ length: count }, (_, i) => ({ number: i + 1, kind: "answer", ...rubric(3) }));
+      return { value: task.schema.parse({ grades }), model: "m" };
+    });
+    const llm = createAiInterviewer(generate as unknown as Generate, "test");
+    const answers = Array.from({ length: 19 }, () => ({ topic, difficulty: 1 as const, question: "?", answer: "a" }));
+    await expect(llm.gradeAnswers({ ...job, answers, transcript: [] })).resolves.toHaveLength(19);
+    expect(generate).toHaveBeenCalledTimes(3);
+  });
+
   it.each([
     ["opening", "just introduced themselves"],
     ["clarify", "simpler words"],

@@ -61,6 +61,14 @@ export type AnswerReview = {
   followUp?: string;
 };
 
+export type GradeInput = JobContext & {
+  /** Answers from a call that has ended, in the order they were given. */
+  answers: { topic: Topic; difficulty: Difficulty; question: string; answer: string }[];
+  transcript: TranscriptLine[];
+};
+
+export type Grade = Pick<AnswerReview, "clarification" | "rubric" | "model">;
+
 export type ReportInput = JobContext & {
   overallScore: number;
   evaluations: Evaluation[];
@@ -74,6 +82,8 @@ export interface InterviewLlm {
   analyseRole(position: Position): Promise<RoleProfile>;
   planTopics(input: PlanInput): Promise<Topic[]>;
   evaluate(input: EvaluateInput): Promise<AnswerReview>;
+  /** Scores a finished conversation: one grade per answer, in the same order. */
+  gradeAnswers(input: GradeInput): Promise<Grade[]>;
   askQuestion(input: QuestionInput): Promise<string>;
   synthesizeReport(input: ReportInput): Promise<ReportSynthesis>;
 }
