@@ -5,6 +5,7 @@ import { useState } from "react";
 import { startInterview } from "@/features/interview/client";
 import { DEFAULT_TOPICS, TOPIC_COUNTS, type StartRequest } from "@/features/interview/schemas";
 import { LEVELS, POSITIONS, ROUNDS, type Level, type Round } from "@/features/position/catalog";
+import { ResumeUpload } from "@/features/position/components/ResumeUpload";
 import { MAX_CONTEXT_CHARS } from "@/features/position/schemas";
 import { ChoiceCards } from "@/shared/ui/ChoiceCards";
 import { TextArea, TextField } from "@/shared/ui/fields";
@@ -56,6 +57,7 @@ export function SetupForm() {
         label="Your resume"
         optional
         help="Lets the interviewer ask about work you've actually done."
+        action={<ResumeUpload onText={setResume} />}
         value={resume}
         onChange={setResume}
         maxLength={MAX_CONTEXT_CHARS}
