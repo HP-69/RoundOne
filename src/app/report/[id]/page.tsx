@@ -6,7 +6,8 @@ import { Brand } from "@/shared/ui/Brand";
 import { TurnBreakdown, type Turn } from "@/features/report/components/TurnBreakdown";
 import { VerdictBadge } from "@/features/report/components/VerdictBadge";
 import { getSession } from "@/features/interview/server/service";
-import { DOMAINS, LEVELS, SCRIPTED_EVALUATOR, type SessionView } from "@/features/interview/schemas";
+import { SCRIPTED_EVALUATOR, type SessionView } from "@/features/interview/schemas";
+import { roleName, roundName } from "@/features/position/format";
 import { competencyAverages, turnAverage } from "@/features/interview/domain/scoring";
 
 export const metadata: Metadata = { title: "Report" };
@@ -45,9 +46,9 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
       <main className="space-y-14">
         <section className="grid gap-8 rounded-3xl bg-pine-deep p-6 text-room-text sm:p-10 lg:grid-cols-[1fr_auto] lg:items-end">
           <div>
-            <h1 className="font-display text-3xl font-bold tracking-tight sm:text-5xl">{DOMAINS[session.domain].label}</h1>
+            <h1 className="font-display text-3xl font-bold tracking-tight sm:text-5xl">{roleName(session.position)}</h1>
             <p className="mt-3 text-room-muted">
-              {LEVELS[session.level].label}, {new Date(session.createdAt).toLocaleDateString("en", { dateStyle: "long" })}.{" "}
+              {roundName(session.position)}, {new Date(session.createdAt).toLocaleDateString("en", { dateStyle: "long" })}.{" "}
               {turns.length} {turns.length === 1 ? "answer" : "answers"} across {topicsCovered} of {session.topics.length} topics.
             </p>
           </div>

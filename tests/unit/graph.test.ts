@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { RECURSION_LIMIT, runInterviewGraph } from "@/features/interview/graph/interviewGraph";
-import { answer, fakeLlm, rubric } from "./fixtures";
+import { answer, fakeLlm, POSITION, PROFILE, rubric, TOPICS } from "./fixtures";
 
-const context = { domain: "backend", level: "mid" } as const;
+const context = { position: POSITION };
 const answers = (n: number) => Array.from({ length: n }, (_, i) => answer(`answer ${i}`));
 
 describe("interview graph", () => {
@@ -71,6 +71,20 @@ describe("interview graph", () => {
     const said = "Well, we store it under a key.";
     const state = await runInterviewGraph(llm, { ...context, pendingAnswers: [answer(said), answer(said)] });
     expect(state.evaluations.map((e) => e.evidenceQuote)).toEqual(["we store it under a key", ""]);
+  });
+
+  it("analyses the posting, then ties every planned topic to a requirement in it", async () => {
+    const analyseRole = vi.fn(async () => PROFILE);
+    const { llm } = fakeLlm([], { analyseRole, planTopics: async () => TOPICS.map((t, i) => ({ ...t, skill: ["kafka streams", "Go", "GraphQL", "Go", "Kafka"][i] })) });
+    const state = await runInterviewGraph(llm, { position: { ...POSITION, jobDescription: "Kafka and Go. GraphQL is a plus." } });
+    expect(analyseRole).toHaveBeenCalledOnce();
+    expect(state.topics.map((t) => t.skill)).toEqual(["Kafka", "Go", "GraphQL", "Go", "Kafka"]);
+  });
+
+  it("does not spend a model call on analysing a listed title", async () => {
+    const analyseRole = vi.fn(async () => PROFILE);
+    await runInterviewGraph(fakeLlm([], { analyseRole }).llm, context);
+    expect(analyseRole).not.toHaveBeenCalled();
   });
 
   it("rejects rubric output outside the schema", async () => {

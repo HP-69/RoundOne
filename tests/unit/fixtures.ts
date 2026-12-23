@@ -1,9 +1,26 @@
 import type { InterviewLlm } from "@/features/interview/llm/port";
 import type { CandidateAnswer } from "@/features/interview/graph/state";
-import type { ReportSynthesis, Rubric } from "@/features/interview/schemas";
+import { skillsFor } from "@/features/position/catalog";
+import { positionInputSchema, type RoleProfile } from "@/features/position/schemas";
+import type { ReportSynthesis, Rubric, Topic } from "@/features/interview/schemas";
 import { countFillerWords, countWords } from "@/features/interview/domain/telemetry";
 
-export const TOPICS = ["A", "B", "C", "D", "E"].map((title) => ({ title, focus: `focus ${title}` }));
+export const POSITION = positionInputSchema.parse({ title: "Backend Engineer", company: "Acme", level: "mid", round: "technical" });
+
+/** Five topics, one per catalog skill of the position above. */
+export const TOPICS: Topic[] = skillsFor("backend", "technical").map((skill, i) => ({
+  title: "ABCDE"[i], skill, kind: "scenario", focus: `focus ${i}`, reason: "r",
+}));
+
+export const PROFILE: RoleProfile = {
+  family: "backend",
+  summary: "Builds payments",
+  requirements: [
+    { skill: "Kafka", importance: "must", jobQuote: "", resumeQuote: "" },
+    { skill: "Go", importance: "must", jobQuote: "", resumeQuote: "" },
+    { skill: "GraphQL", importance: "nice", jobQuote: "", resumeQuote: "" },
+  ],
+};
 
 export const SYNTHESIS: ReportSynthesis = { verdictBand: "Hire", strengths: ["s"], weakAreas: ["w"], nextSteps: ["n"] };
 
@@ -17,6 +34,7 @@ export function fakeLlm(depths: number[], overrides: Partial<InterviewLlm> = {})
   let turn = 0;
   const llm: InterviewLlm = {
     name: "fake",
+    analyseRole: async () => PROFILE,
     planTopics: async () => TOPICS,
     evaluate: async () => rubric(depths[turn++]),
     askQuestion: async ({ mode, topic }) => {

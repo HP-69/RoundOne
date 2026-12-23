@@ -31,23 +31,30 @@ enum VerdictBand {
 }
 
 model InterviewSession {
-  id            String        @id @default(cuid())
-  domain        String
-  level         String
-  resumeContext String?
+  id             String        @id @default(cuid())
+  positionTitle  String
+  company        String?
+  /// Job family, e.g. "backend" (see features/position/catalog.ts).
+  domain         String
+  level          String
+  round          String        @default("technical")
+  jobDescription String?
+  resumeContext  String?
+  /// What the job needs: { family, summary, requirements: [{ skill, importance, jobQuote, resumeQuote }] }
+  roleProfile    Json
   /// What asked and scored: a Gemini model id, or "scripted" for the offline demo.
-  evaluator     String
-  status        SessionStatus @default(IN_PROGRESS)
-  /// Ordered topic plan produced by contextLoader: [{ title, focus }]
-  topics        Json
-  currentTopic  String
-  topicIndex    Int           @default(0)
-  followUpCount Int           @default(0)
-  maxTopics     Int           @default(5)
+  evaluator      String
+  status         SessionStatus @default(IN_PROGRESS)
+  /// Ordered topic plan produced by contextLoader: [{ title, focus, skill, kind, reason }]
+  topics         Json
+  currentTopic   String
+  topicIndex     Int           @default(0)
+  followUpCount  Int           @default(0)
+  maxTopics      Int           @default(5)
   /// Optimistic lock: bumped once per accepted turn so concurrent submits cannot both win.
-  version       Int           @default(0)
-  createdAt     DateTime      @default(now())
-  completedAt   DateTime?
+  version        Int           @default(0)
+  createdAt      DateTime      @default(now())
+  completedAt    DateTime?
 
   messages    Message[]
   evaluations TurnEvaluation[]
@@ -82,6 +89,8 @@ model TurnEvaluation {
   sessionId      String
   messageId      String     @unique
   topic          String
+  /// The requirement in roleProfile this answer was testing.
+  skill          String
   depthScore     Int
   accuracyScore  Int
   clarityScore   Int
