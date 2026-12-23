@@ -8,7 +8,8 @@ import { TextAnswer } from "@/features/interview/components/TextAnswer";
 import { TopicProgress } from "@/features/interview/components/TopicProgress";
 import { TranscriptPanel, type LiveTranscript } from "@/features/interview/components/TranscriptPanel";
 import { VoiceRecorder } from "@/features/voice/components/VoiceRecorder";
-import { fetchSession, RequestError, sendTurn } from "@/lib/api";
+import { fetchSession, sendTurn } from "@/features/interview/client";
+import { RequestError } from "@/shared/lib/http";
 import { DOMAINS, LEVELS, type SessionView, type SpeechTiming, type TurnRequest } from "@/features/interview/schemas";
 import { BrowserSpeechOutput } from "@/features/voice/speechOutput";
 

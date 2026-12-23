@@ -1,5 +1,5 @@
 import { DeepgramClient } from "@deepgram/sdk";
-import { requestJson } from "@/lib/api";
+import { requestJson } from "@/shared/lib/http";
 import type { SpeechTiming } from "@/features/interview/schemas";
 import { applyResult, emptyTranscript, fullText, speechTiming, type TranscriptState } from "@/features/voice/transcriptState";
 
