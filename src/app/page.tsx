@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Brand, DemoNotice } from "@/components/Brand";
 import { SetupForm } from "@/components/SetupForm";
 import { VerdictBadge } from "@/components/VerdictBadge";
-import { llmProvider } from "@/lib/env";
+import { llmProvider } from "@/server/config/env";
 import { listRecentSessions, type SessionSummary } from "@/lib/interviewService";
 import { DOMAINS, LEVELS } from "@/lib/schemas";
 

@@ -4,7 +4,7 @@ import type { InterviewLlm } from "@/lib/interviewLlm";
 import { evaluationSchema, finalReportSchema, MAX_FOLLOW_UPS } from "@/lib/schemas";
 import { createScriptedLlm } from "@/lib/scriptedLlm";
 import { countFillerWords, countWords } from "@/lib/telemetry";
-import type { Sample } from "./samples";
+import type { Sample } from "@/evals/samples";
 
 export type SampleResult = { sample: Sample; state: InterviewStateType; path: string; problems: string[] };
 

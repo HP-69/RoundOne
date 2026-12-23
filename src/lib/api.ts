@@ -1,4 +1,4 @@
-import type { SessionView, StartRequest, TurnRequest } from "./schemas";
+import type { SessionView, StartRequest, TurnRequest } from "@/lib/schemas";
 
 export class RequestError extends Error {
   override readonly name = "RequestError";

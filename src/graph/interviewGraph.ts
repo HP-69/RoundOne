@@ -1,8 +1,8 @@
 import { END, START, StateGraph } from "@langchain/langgraph";
 import type { InterviewLlm } from "@/lib/interviewLlm";
 import { MAX_FOLLOW_UPS, MAX_TOPICS } from "@/lib/schemas";
-import { createNodes } from "./nodes";
-import { InterviewState, type InterviewStateType } from "./state";
+import { createNodes } from "@/graph/nodes";
+import { InterviewState, type InterviewStateType } from "@/graph/state";
 
 /** Longest possible run: every topic uses all its follow-ups, two nodes per answer, plus setup and report. */
 export const RECURSION_LIMIT = MAX_TOPICS * (MAX_FOLLOW_UPS + 1) * 2 + 5;

@@ -2,10 +2,10 @@ import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { runInterviewGraph } from "@/graph/interviewGraph";
 import type { CandidateAnswer, InterviewStateType } from "@/graph/state";
-import { db } from "./db";
-import { ApiError } from "./errors";
-import type { InterviewLlm } from "./interviewLlm";
-import { getLlm } from "./llm";
+import { db } from "@/lib/db";
+import { ApiError } from "@/lib/errors";
+import type { InterviewLlm } from "@/lib/interviewLlm";
+import { getLlm } from "@/lib/llm";
 import {
   domainSchema,
   evaluationSchema,
@@ -17,8 +17,8 @@ import {
   type StartRequest,
   type TurnRequest,
   type VerdictBand,
-} from "./schemas";
-import { countFillerWords, countWords } from "./telemetry";
+} from "@/lib/schemas";
+import { countFillerWords, countWords } from "@/lib/telemetry";
 
 const sessionInclude = {
   messages: { orderBy: { sequence: "asc" } },

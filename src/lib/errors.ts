@@ -1,6 +1,6 @@
 import { ApiError as GeminiApiError } from "@google/genai";
 import { z } from "zod";
-import { ConfigError } from "./env";
+import { ConfigError } from "@/server/config/env";
 
 export class ApiError extends Error {
   constructor(readonly status: number, message: string) {
