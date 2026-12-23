@@ -1,4 +1,4 @@
-import { ApiError, respond } from "@/lib/errors";
+import { ApiError, respond } from "@/server/http/respond";
 import { getSession } from "@/lib/interviewService";
 
 export function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {

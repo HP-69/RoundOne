@@ -3,7 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { runInterviewGraph } from "@/graph/interviewGraph";
 import type { CandidateAnswer, InterviewStateType } from "@/graph/state";
 import { db } from "@/server/db/client";
-import { ApiError } from "@/lib/errors";
+import { ApiError } from "@/server/http/respond";
 import type { InterviewLlm } from "@/lib/interviewLlm";
 import { getLlm } from "@/lib/llm";
 import {
