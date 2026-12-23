@@ -19,9 +19,9 @@ import type { InterviewStateType } from "@/features/interview/graph/state";
 type Update = Partial<InterviewStateType>;
 
 /** The job being interviewed for, which every node after roleAnalyst relies on. */
-function job({ position, profile }: InterviewStateType) {
+function job({ position, profile, practice }: InterviewStateType) {
   if (!profile) throw new Error("Role profile is missing: roleAnalyst has not run");
-  return { position, profile };
+  return { position, profile, practice };
 }
 
 /** A skipped question scores the minimum without spending a model call on it. */
@@ -39,7 +39,8 @@ function skippedEvaluation(topic: Topic): { rubric: Rubric; model: string } {
 
 export function createNodes(llm: InterviewLlm) {
   return {
-    async roleAnalyst({ position }: InterviewStateType): Promise<Update> {
+    async roleAnalyst({ position, profile: existing }: InterviewStateType): Promise<Update> {
+      if (existing) return {};
       const known = profileFromCatalog(position);
       if (known) return { profile: known };
       const profile = roleProfileSchema.parse(await llm.analyseRole(position));

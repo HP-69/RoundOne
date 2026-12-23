@@ -20,8 +20,16 @@ export function createScriptedLlm(): InterviewLlm {
 
     analyseRole: async (position) => readRole(position),
 
-    async planTopics({ profile, topicCount }) {
-      const ordered = [...profile.requirements].sort((a, b) => Number(b.importance === "must") - Number(a.importance === "must"));
+    async planTopics({ profile, practice, topicCount }) {
+      const urgency = (skill: string) => {
+        const place = practice?.skills.indexOf(skill) ?? -1;
+        return place < 0 ? Infinity : place;
+      };
+      const ordered = [...profile.requirements].sort(
+        (a, b) =>
+          (practice ? Math.sign(urgency(a.skill) - urgency(b.skill)) || 0 : 0) ||
+          Number(b.importance === "must") - Number(a.importance === "must"),
+      );
       return Array.from({ length: topicCount }, (_, i) => {
         const { skill, importance } = ordered[i % ordered.length];
         const { kind, focus } = scriptedTopic(skill);
@@ -63,14 +71,16 @@ export function createScriptedLlm(): InterviewLlm {
       return { rubric, model: SCRIPTED_EVALUATOR };
     },
 
-    async askQuestion({ position, mode, topic, transcript }) {
+    async askQuestion({ position, practice, mode, topic, transcript }) {
       const { question, probe } = scriptedTopic(topic.skill);
-      const asked = (text: string) => transcript.some((line) => line.role === "AI" && line.content.includes(text));
+      const earlier = [...(practice?.previousQuestions ?? []), ...transcript.filter((l) => l.role === "AI").map((l) => l.content)];
+      const asked = (text: string) => earlier.some((q) => q.includes(text));
+      const anotherAngle = `When would you choose not to use what you know about ${topic.skill}, and what would you do instead?`;
       if (mode === "follow_up" && !asked(probe)) return `Let's stay on that a little longer. ${probe}`;
       if (mode === "follow_up") return "Can you make that concrete? Give me one real example, and tell me what could go wrong with it.";
-      if (mode === "opening") return `Hi, thanks for joining me to talk about the ${position.title} role. Let's start with ${topic.skill}. ${question}`;
+      if (mode === "opening") return `Hi, thanks for joining me to talk about the ${position.title} role. Let's start with ${topic.skill}. ${asked(question) ? anotherAngle : question}`;
       // More topics than requirements: come back to the skill from another angle.
-      if (asked(question)) return `Let's go back to ${topic.skill}. When would you choose not to use what you described, and what would you do instead?`;
+      if (asked(question)) return `Let's go back to ${topic.skill}. ${anotherAngle}`;
       return `Thanks. Let's move on to ${topic.skill}. ${question}`;
     },
 

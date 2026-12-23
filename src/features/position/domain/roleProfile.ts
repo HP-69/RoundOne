@@ -40,11 +40,15 @@ export function findRequirement(profile: RoleProfile, skill: string): Requiremen
   return profile.requirements.find((r) => sameSkill(r.skill, skill));
 }
 
-/** Explains what is wrong with a topic plan, or returns null. Every topic must test a listed requirement, must-haves first. */
-export function planProblem(profile: RoleProfile, topics: { skill: string }[]): string | null {
+/** Explains what is wrong with a topic plan, or returns null. Every topic must test a listed requirement, must-haves first unless `focus` names the skills to practise. */
+export function planProblem(profile: RoleProfile, topics: { skill: string }[], focus: string[] = []): string | null {
   const unknown = topics.filter((t) => !findRequirement(profile, t.skill)).map((t) => t.skill);
   if (unknown.length) {
     return `these skills are not in the requirements list: ${unknown.join(", ")}. Copy each skill exactly from: ${profile.requirements.map((r) => r.skill).join("; ")}`;
+  }
+  if (focus.length) {
+    const strays = topics.filter((t) => !focus.some((skill) => sameSkill(skill, t.skill))).map((t) => t.skill);
+    return strays.length && topics.length <= focus.length ? `this is targeted practice on ${focus.join(", ")}, so leave out: ${strays.join(", ")}` : null;
   }
   const musts = profile.requirements.filter((r) => r.importance === "must");
   const uncovered = musts.filter((r) => !topics.some((t) => sameSkill(t.skill, r.skill)));

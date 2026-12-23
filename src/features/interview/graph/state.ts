@@ -1,5 +1,5 @@
 import { Annotation } from "@langchain/langgraph";
-import type { TranscriptLine } from "@/features/interview/llm/port";
+import type { Practice, TranscriptLine } from "@/features/interview/llm/port";
 import type { Evaluation, FinalReportData, Topic } from "@/features/interview/schemas";
 import type { Position, RoleProfile } from "@/features/position/schemas";
 import type { AnswerTelemetry } from "@/features/interview/domain/telemetry";
@@ -17,6 +17,7 @@ export const InterviewState = Annotation.Root({
   /** What the job needs. Null until roleAnalyst has run. */
   profile: Annotation<RoleProfile | null>,
   topicCount: Annotation<number>,
+  practice: Annotation<Practice | null>,
 
   topics: Annotation<Topic[]>,
   topicIndex: Annotation<number>,

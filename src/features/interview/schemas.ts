@@ -136,6 +136,8 @@ export type SessionView = {
   position: Omit<Position, "jobDescription" | "resume">;
   roleProfile: RoleProfile;
   evaluator: string;
+  /** Samples can be read by anyone but belong to nobody. */
+  isSample: boolean;
   status: "IN_PROGRESS" | "COMPLETED";
   topics: Topic[];
   topicIndex: number;

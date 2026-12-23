@@ -31,11 +31,24 @@ describe("demo role reader", () => {
   it.each([3, 5, 7])("plans %i topics that satisfy the coverage rules", async (topicCount) => {
     const llm = createScriptedLlm();
     const profile = verifyProfile(await llm.analyseRole(position), position);
-    const topics = await llm.planTopics({ position, profile, topicCount });
+    const topics = await llm.planTopics({ position, profile, practice: null, topicCount });
     expect(topics).toHaveLength(topicCount);
     expect(planProblem(profile, topics)).toBeNull();
-    const question = await llm.askQuestion({ position, profile, mode: "opening", topic: topics[0], lastEvaluation: null, transcript: [] });
+    const question = await llm.askQuestion({ position, profile, practice: null, mode: "opening", topic: topics[0], lastEvaluation: null, transcript: [] });
     expect(question).toContain("Payments Engineer");
     expect(question).toContain("PostgreSQL");
+  });
+
+  it("practises the weakest skills first, without repeating questions", async () => {
+    const llm = createScriptedLlm();
+    const profile = verifyProfile(await llm.analyseRole(position), position);
+    const first = await llm.planTopics({ position, profile, practice: null, topicCount: 3 });
+    const ask = (practice: { skills: string[]; previousQuestions: string[] } | null, topic = first[2]) =>
+      llm.askQuestion({ position, profile, practice, mode: "opening", topic, lastEvaluation: null, transcript: [] });
+    const practice = { skills: ["Kafka", "Go"], previousQuestions: [await ask(null)] };
+
+    const retry = await llm.planTopics({ position, profile, practice, topicCount: 3 });
+    expect(retry.map((t) => t.skill)).toEqual(["Kafka", "Go", "PostgreSQL"]);
+    expect(await ask(practice)).not.toBe(await ask(null));
   });
 });
