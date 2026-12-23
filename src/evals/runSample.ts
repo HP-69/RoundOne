@@ -19,8 +19,8 @@ export async function runSample(sample: Sample, llm: InterviewLlm): Promise<Samp
   const profile = profileFromCatalog(position);
   if (!profile) throw new Error(`${sample.title} is not in the catalog`);
   // Topics are pinned so that the written answers match the questions in live runs too.
-  const topics = await createScriptedLlm().planTopics({ position, profile, topicCount: sample.answers.length });
-  const opening = await llm.askQuestion({ position, profile, mode: "opening", topic: topics[0], lastEvaluation: null, transcript: [] });
+  const topics = await createScriptedLlm().planTopics({ position, profile, practice: null, topicCount: sample.answers.length });
+  const opening = await llm.askQuestion({ position, profile, practice: null, mode: "opening", topic: topics[0], lastEvaluation: null, transcript: [] });
 
   let state: Partial<InterviewStateType> = {
     profile, topics, topicCount: topics.length, topicIndex: 0, followUpCount: 0, transcript: [{ role: "AI", content: opening }],

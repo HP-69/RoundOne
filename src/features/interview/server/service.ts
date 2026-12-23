@@ -5,7 +5,8 @@ import { runInterviewGraph } from "@/features/interview/graph/interviewGraph";
 import type { CandidateAnswer, InterviewStateType } from "@/features/interview/graph/state";
 import { db } from "@/server/db/client";
 import { ApiError } from "@/server/http/apiError";
-import type { InterviewLlm } from "@/features/interview/llm/port";
+import { assessRoleFit, skillsToPractise } from "@/features/report/domain/roleFit";
+import type { InterviewLlm, Practice } from "@/features/interview/llm/port";
 import { getInterviewer } from "@/features/interview/llm";
 import {
   evaluationSchema,
@@ -165,10 +166,40 @@ export async function findSampleId(): Promise<string | null> {
 export async function startInterview(input: StartInput, visitor: string, llm: InterviewLlm = getInterviewer()): Promise<SessionView> {
   const { topicCount, ...position } = input;
   const state = await runInterviewGraph(llm, { position, topicCount });
+  return createSession(state, visitor, llm);
+}
+
+/** A new interview for the same job, aimed at the skills that went worst last time. */
+export async function practiseAgain(id: string, visitor: string, llm: InterviewLlm = getInterviewer()): Promise<SessionView> {
+  const row = await findOwned(id, visitor);
+  if (!row) throw new ApiError(404, "Interview not found");
+  if (row.status !== "COMPLETED") throw new ApiError(409, "Finish this interview first");
+  const state = await runInterviewGraph(llm, {
+    position: toPosition(row),
+    profile: toView(row).roleProfile,
+    topicCount: row.maxTopics,
+    practice: practiceFrom(row),
+  });
+  return createSession(state, visitor, llm, row.id);
+}
+
+function practiceFrom(row: SessionRow): Practice {
+  const { roleProfile, evaluations, messages } = toView(row);
+  const weak = skillsToPractise(assessRoleFit(roleProfile, evaluations));
+  return {
+    // Nothing weak: go round the whole job again.
+    skills: weak.length ? weak : roleProfile.requirements.map((r) => r.skill),
+    previousQuestions: messages.filter((m) => m.role === "AI").map((m) => m.content),
+  };
+}
+
+async function createSession(state: InterviewStateType, visitor: string, llm: InterviewLlm, practiceOfId?: string) {
+  const { position, topicCount } = state;
   const profile = state.profile!;
   const row = await db().interviewSession.create({
     data: {
       visitorId: visitor,
+      practiceOfId,
       positionTitle: position.title,
       company: position.company,
       domain: profile.family,
@@ -223,10 +254,12 @@ export async function takeTurn(request: TurnRequest, visitor: string, llm: Inter
   }
 
   const view = toView(row);
+  const original = row.practiceOfId ? await findOwned(row.practiceOfId, visitor) : null;
   const state = await runInterviewGraph(llm, {
     position: toPosition(row),
     profile: view.roleProfile,
     topicCount: row.maxTopics,
+    practice: original && practiceFrom(original),
     topics: view.topics,
     topicIndex: row.topicIndex,
     followUpCount: row.followUpCount,
