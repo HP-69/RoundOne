@@ -10,6 +10,9 @@ export const metadata: Metadata = {
   description: "Practise technical interviews out loud and get scored feedback that quotes your own answers.",
 };
 
+// Every page carries a fresh script nonce, so none can be prerendered.
+export const dynamic = "force-dynamic";
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${heading.variable} ${body.variable} h-full antialiased`}>

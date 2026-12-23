@@ -8,8 +8,6 @@ import { findSampleId, listSessions, type SessionSummary } from "@/features/inte
 
 import { visitorId } from "@/server/http/visitor";
 
-export const dynamic = "force-dynamic";
-
 const RECENT_LIMIT = 5;
 
 export default function HomePage() {
