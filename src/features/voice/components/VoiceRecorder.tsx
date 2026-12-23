@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { LiveTranscript } from "@/components/TranscriptPanel";
-import { LiveTranscriber, type SpokenAnswer } from "@/voice/liveTranscriber";
+import { LiveTranscriber, type SpokenAnswer } from "@/features/voice/liveTranscriber";
 
 type Props = {
   sessionId: string;

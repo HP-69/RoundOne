@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyResult, emptyTranscript, fullText, speechTiming, type SttResult } from "@/voice/transcriptState";
+import { applyResult, emptyTranscript, fullText, speechTiming, type SttResult } from "@/features/voice/transcriptState";
 
 function result(transcript: string, flags: Partial<SttResult> = {}, words: { start: number; end: number }[] = []): SttResult {
   return { ...flags, channel: { alternatives: [{ transcript, words }] } };

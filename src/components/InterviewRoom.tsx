@@ -7,10 +7,10 @@ import { Lobby, type AnswerMode } from "@/components/Lobby";
 import { TextAnswer } from "@/components/TextAnswer";
 import { TopicProgress } from "@/components/TopicProgress";
 import { TranscriptPanel, type LiveTranscript } from "@/components/TranscriptPanel";
-import { VoiceRecorder } from "@/components/VoiceRecorder";
+import { VoiceRecorder } from "@/features/voice/components/VoiceRecorder";
 import { fetchSession, RequestError, sendTurn } from "@/lib/api";
 import { DOMAINS, LEVELS, type SessionView, type SpeechTiming, type TurnRequest } from "@/features/interview/schemas";
-import { BrowserSpeechOutput } from "@/voice/speechOutput";
+import { BrowserSpeechOutput } from "@/features/voice/speechOutput";
 
 type Asked = { questionId: string; endedAt: number };
 
