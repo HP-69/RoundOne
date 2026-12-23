@@ -29,7 +29,8 @@ export interface InterviewLlm {
   readonly name: string;
   analyseRole(position: Position): Promise<RoleProfile>;
   planTopics(input: PlanInput): Promise<Topic[]>;
-  evaluate(input: EvaluateInput): Promise<Rubric>;
+  /** Also names the model that did the scoring, since failover can change it between turns. */
+  evaluate(input: EvaluateInput): Promise<{ rubric: Rubric; model: string }>;
   askQuestion(input: QuestionInput): Promise<string>;
   synthesizeReport(input: ReportInput): Promise<ReportSynthesis>;
 }

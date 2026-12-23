@@ -97,7 +97,7 @@ Plan exactly ${topicCount} topics, ordered from approachable to demanding.
     },
 
     async evaluate({ position, profile, topic, question, answer }) {
-      const { value } = await generate({
+      const { value: rubric, model } = await generate({
         task: "evaluate_answer",
         schema: rubricSchema,
         temperature: 0.1,
@@ -118,7 +118,7 @@ evidenceQuote must be copied character for character from the answer: the one sp
             ? null
             : "evidenceQuote does not appear in the answer. Copy a contiguous span exactly, or use an empty string.",
       });
-      return value;
+      return { rubric, model };
     },
 
     async askQuestion({ position, profile, mode, topic, lastEvaluation, transcript }) {

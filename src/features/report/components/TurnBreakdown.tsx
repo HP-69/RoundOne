@@ -34,6 +34,12 @@ export function TurnBreakdown({ turns }: { turns: Turn[] }) {
                 <strong>Coaching: </strong>
                 {evaluation.feedback}
               </p>
+              {evaluation.strongerAnswer && (
+                <p className="mt-3 leading-relaxed">
+                  <strong>A stronger answer: </strong>
+                  {evaluation.strongerAnswer}
+                </p>
+              )}
             </div>
             <dl className="space-y-2.5 self-start">
               {COMPETENCIES.map(({ key, label }) => (

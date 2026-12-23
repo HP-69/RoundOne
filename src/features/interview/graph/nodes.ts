@@ -43,13 +43,15 @@ export function createNodes(llm: InterviewLlm) {
       const topic = state.topics[state.topicIndex];
       const question = state.transcript.findLast((line) => line.role === "AI")?.content ?? "";
 
-      const rubric = rubricSchema.parse(await llm.evaluate({ ...job(state), topic, question, answer: answer.content }));
+      const scored = await llm.evaluate({ ...job(state), topic, question, answer: answer.content });
+      const rubric = rubricSchema.parse(scored.rubric);
       const evaluation = evaluationSchema.parse({
         ...rubric,
         // A quote the candidate never said is dropped, not shown.
         evidenceQuote: locateQuote(answer.content, rubric.evidenceQuote)?.text ?? "",
         topic: topic.title,
         skill: topic.skill,
+        evaluatedBy: scored.model,
         nextAction: decideNextAction({
           depthScore: rubric.depthScore,
           followUpCount: state.followUpCount,
