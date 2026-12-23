@@ -15,5 +15,11 @@ describe("model configuration", () => {
     expect(ids({ GROQ_API_KEY: "b", GEMINI_API_KEY: " " })).toEqual(["openai/gpt-oss-120b"]));
   it("explains what to do when nothing is configured", () =>
     expect(() => ids({})).toThrow(/GEMINI_API_KEY or GROQ_API_KEY/));
+  it("treats empty settings as missing and uses the cheaper voice model by default", () =>
+    expect(env({ OPENAI_API_KEY: " ", OPENAI_BASE_URL: "", OPENAI_REALTIME_MODEL: "" })).toMatchObject({
+      OPENAI_API_KEY: undefined,
+      OPENAI_BASE_URL: undefined,
+      OPENAI_REALTIME_MODEL: "gpt-realtime-2.1-mini",
+    }));
   it("rejects an unknown provider", () => expect(() => env({ LLM_PROVIDERS: "gmini" })).toThrow(/Invalid environment/));
 });

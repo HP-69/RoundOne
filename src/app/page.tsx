@@ -4,7 +4,12 @@ import { SetupForm } from "@/features/interview/components/SetupForm";
 import { isDemoMode } from "@/server/config/env";
 import { InterviewList } from "@/features/history/components/InterviewList";
 import { log } from "@/server/observability/logger";
-import { findSampleId, listSessions, type SessionSummary } from "@/features/interview/server/service";
+import {
+  availableTransports,
+  findSampleId,
+  listSessions,
+  type SessionSummary,
+} from "@/features/interview/server/service";
 
 import { visitorId } from "@/server/http/visitor";
 
@@ -24,10 +29,10 @@ export default function HomePage() {
             Practise for the job you want.
           </h1>
           <p className="mt-5 mb-10 max-w-xl text-lg text-muted">
-            Paste the posting. Verdict works out what the job needs, interviews you on it out loud, and scores you with
-            quotes from what you said.
+            Paste the posting and share your GitHub. Verdict works out what the job needs, talks it through with you
+            live, and scores you with quotes from what you said.
           </p>
-          <SetupForm />
+          <SetupForm transports={availableTransports()} demo={isDemoMode()} />
         </div>
 
         <aside className="space-y-10 lg:pt-3">

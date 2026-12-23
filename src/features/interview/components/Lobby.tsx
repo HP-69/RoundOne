@@ -15,7 +15,9 @@ type Props = {
 
 /** Browsers only allow audio after a click, so the interview starts from here. */
 export function Lobby({ session, voiceAvailable, onJoin }: Props) {
-  const [mode, setMode] = useState<AnswerMode>(voiceAvailable ? "voice" : "text");
+  const [mode, setMode] = useState<AnswerMode>(
+    voiceAvailable && session.transportMode !== "text_demo" ? "voice" : "text",
+  );
   const [readAloud, setReadAloud] = useState(true);
   const resuming = session.messages.length > 1;
 

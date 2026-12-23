@@ -32,6 +32,8 @@ export default defineConfig({
       LLM_PROVIDERS: "scripted",
       // Turns the voice option on. Deepgram itself is mocked in the browser.
       DEEPGRAM_API_KEY: "not-a-real-key",
+      // The same for live calls: OpenAI is replaced by a second WebRTC peer in the page.
+      OPENAI_API_KEY: "not-a-real-key",
     },
   },
 });

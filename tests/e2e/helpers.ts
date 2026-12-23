@@ -6,14 +6,26 @@ export const POSTING = `We need:
 Nice to have:
 - Kubernetes`;
 
-export async function startInterview(page: Page, options: { mode: "voice" | "typing"; jobDescription?: string }) {
+const MODES = { live: "Live conversation", voice: "Recorded answers", typing: "Demo mode" };
+
+/** Fills in the setup page and starts, which leads to the lobby. */
+export async function setUpInterview(
+  page: Page,
+  options: { mode: keyof typeof MODES; jobDescription?: string; github?: string },
+) {
   await page.goto("/");
   await page.getByLabel("Job title").fill("Payments Engineer");
   await page.getByLabel("Company").fill("Acme");
   await page.getByLabel("Job description").fill(options.jobDescription ?? POSTING);
+  if (options.github) await page.getByLabel("GitHub profile").fill(options.github);
   await page.getByText("3 topics").click();
+  await page.locator("label", { hasText: MODES[options.mode] }).click();
   await page.getByRole("button", { name: "Start interview" }).click();
   await expect(page.getByRole("heading", { name: "What this job needs" })).toBeVisible();
+}
+
+export async function startInterview(page: Page, options: { mode: "voice" | "typing"; jobDescription?: string }) {
+  await setUpInterview(page, options);
   await page.getByText(options.mode === "voice" ? "By voice" : "By typing").click();
   // Speech synthesis has no voices in headless Chrome, so skip waiting for it.
   await page.getByLabel("Read questions aloud").uncheck();
