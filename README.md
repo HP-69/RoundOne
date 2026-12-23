@@ -15,12 +15,12 @@ npm run db:migrate
 npm run dev
 ```
 
-| Variable | Needed for |
-| --- | --- |
-| `DATABASE_URL` | Everything |
+| Variable                           | Needed for                                                                                              |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                     | Everything                                                                                              |
 | `GEMINI_API_KEY` or `GROQ_API_KEY` | Questions, scoring and reports. Both have free tiers; with both set, Groq takes over when Gemini fails. |
-| `DEEPGRAM_API_KEY` | Voice answers. Without it, interviews use text. The key needs Member permission or higher. |
-| `LLM_PROVIDERS="scripted"` | Trying the app with no AI key: fixed questions, keyword scoring, labelled as demo mode |
+| `DEEPGRAM_API_KEY`                 | Voice answers. Without it, interviews use text. The key needs Member permission or higher.              |
+| `LLM_PROVIDERS="scripted"`         | Trying the app with no AI key: fixed questions, keyword scoring, labelled as demo mode                  |
 
 ## How it works
 

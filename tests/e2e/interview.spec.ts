@@ -26,7 +26,10 @@ test("a posting becomes an interview, a report, and targeted practice", async ({
 
   await page.goto("/history");
   await expect(page.getByText("Payments Engineer at Acme")).toHaveCount(2);
-  await page.getByRole("button", { name: /^Delete/ }).first().click();
+  await page
+    .getByRole("button", { name: /^Delete/ })
+    .first()
+    .click();
   await page.getByRole("button", { name: "Delete for good" }).click();
   await expect(page.getByText("Payments Engineer at Acme")).toHaveCount(1);
   expectNoErrors();
@@ -34,7 +37,11 @@ test("a posting becomes an interview, a report, and targeted practice", async ({
 
 test("an answer survives a server failure and can be sent again", async ({ page }) => {
   await startInterview(page, { mode: "typing" });
-  await page.route("**/api/interview/turn", (route) => route.fulfill({ status: 502, json: { error: "The AI provider isn't responding." } }), { times: 1 });
+  await page.route(
+    "**/api/interview/turn",
+    (route) => route.fulfill({ status: 502, json: { error: "The AI provider isn't responding." } }),
+    { times: 1 },
+  );
   await page.getByLabel("Your answer").fill("My careful answer");
   await page.getByRole("button", { name: "Send answer" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "isn't responding" })).toBeVisible();
@@ -52,7 +59,9 @@ test("another browser cannot open someone's interview", async ({ page, browser }
 
 test("a resume file fills the form", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Upload resume file").setInputFiles({ name: "cv.txt", mimeType: "text/plain", buffer: Buffer.from("Ran Kafka in production") });
+  await page
+    .getByLabel("Upload resume file")
+    .setInputFiles({ name: "cv.txt", mimeType: "text/plain", buffer: Buffer.from("Ran Kafka in production") });
   await expect(page.getByLabel("Your resume")).toHaveValue("Ran Kafka in production");
 });
 

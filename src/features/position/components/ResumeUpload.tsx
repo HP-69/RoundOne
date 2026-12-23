@@ -25,11 +25,28 @@ export function ResumeUpload({ onText }: { onText: (text: string) => void }) {
 
   return (
     <span className="text-right text-sm">
-      <input ref={input} type="file" accept=".pdf,.txt,.md" aria-label="Upload resume file" className="sr-only" tabIndex={-1} onChange={(e) => upload(e.target.files?.[0])} />
-      <button type="button" onClick={() => input.current?.click()} disabled={reading} className="font-semibold text-pine hover:underline disabled:opacity-60">
+      <input
+        ref={input}
+        type="file"
+        accept=".pdf,.txt,.md"
+        aria-label="Upload resume file"
+        className="sr-only"
+        tabIndex={-1}
+        onChange={(e) => upload(e.target.files?.[0])}
+      />
+      <button
+        type="button"
+        onClick={() => input.current?.click()}
+        disabled={reading}
+        className="font-semibold text-pine hover:underline disabled:opacity-60"
+      >
         {reading ? "Reading file…" : "Upload PDF"}
       </button>
-      {error && <span role="alert" className="mt-1 block text-red-800">{error}</span>}
+      {error && (
+        <span role="alert" className="mt-1 block text-red-800">
+          {error}
+        </span>
+      )}
     </span>
   );
 }

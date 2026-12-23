@@ -1,7 +1,15 @@
 import { Brand } from "./Brand";
 
 /** Full-page message for missing pages and errors. */
-export function Notice({ title, children, action }: { title: string; children: React.ReactNode; action: React.ReactNode }) {
+export function Notice({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children: React.ReactNode;
+  action: React.ReactNode;
+}) {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-start justify-center gap-4 px-5 py-20">
       <Brand />

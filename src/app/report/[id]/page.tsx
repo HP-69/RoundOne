@@ -33,14 +33,23 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
       <header className="flex items-center justify-between py-6">
         <Brand />
         <div className="flex items-center gap-2 sm:gap-4">
-          <a href={`/api/interview/${session.id}/export`} download className="rounded-xl px-3 py-2.5 font-semibold text-pine hover:underline">Download</a>
-          <Link href="/" className="rounded-xl bg-pine px-5 py-2.5 font-semibold text-white hover:bg-pine-deep">New interview</Link>
+          <a
+            href={`/api/interview/${session.id}/export`}
+            download
+            className="rounded-xl px-3 py-2.5 font-semibold text-pine hover:underline"
+          >
+            Download
+          </a>
+          <Link href="/" className="rounded-xl bg-pine px-5 py-2.5 font-semibold text-white hover:bg-pine-deep">
+            New interview
+          </Link>
         </div>
       </header>
 
       {session.evaluator === SCRIPTED_EVALUATOR && (
         <p className="mb-6 rounded-lg bg-marker px-4 py-2.5 text-sm">
-          <strong>{session.isSample ? "Sample report." : "Demo report."}</strong> These scores come from keyword matching, not an AI model.
+          <strong>{session.isSample ? "Sample report." : "Demo report."}</strong> These scores come from keyword
+          matching, not an AI model.
         </p>
       )}
 
@@ -49,8 +58,9 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
           <div>
             <h1 className="font-display text-3xl font-bold tracking-tight sm:text-5xl">{roleName(session.position)}</h1>
             <p className="mt-3 text-room-muted">
-              {roundName(session.position)}, {new Date(session.createdAt).toLocaleDateString("en", { dateStyle: "long" })}.{" "}
-              {turns.length} {turns.length === 1 ? "answer" : "answers"} across {topicsCovered} of {session.topics.length} topics.
+              {roundName(session.position)},{" "}
+              {new Date(session.createdAt).toLocaleDateString("en", { dateStyle: "long" })}. {turns.length}{" "}
+              {turns.length === 1 ? "answer" : "answers"} across {topicsCovered} of {session.topics.length} topics.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
@@ -63,7 +73,9 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
         </section>
 
         <section aria-labelledby="speech">
-          <h2 id="speech" className="sr-only">Speech</h2>
+          <h2 id="speech" className="sr-only">
+            Speech
+          </h2>
           <dl className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-3">
             <Metric label="Speaking pace" value={report.avgWpm} unit="words per minute" />
             <Metric label="Filler words" value={report.totalFillerWords} unit="in total" />
@@ -73,7 +85,9 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
               unit="seconds on average"
             />
           </dl>
-          {!spoken && <p className="mt-3 text-sm text-muted">Pace and response time are only measured for spoken answers.</p>}
+          {!spoken && (
+            <p className="mt-3 text-sm text-muted">Pace and response time are only measured for spoken answers.</p>
+          )}
         </section>
 
         <RoleFitTable fit={fit} />
@@ -85,7 +99,13 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
             <CompetencyRadar round={session.position.round} averages={competencyAverages(session.evaluations)} />
           </ChartCard>
           <ChartCard title="Average by answer">
-            <TurnBars turns={turns.map((t, i) => ({ name: `Q${i + 1}`, topic: t.evaluation.topic, average: turnAverage(t.evaluation) }))} />
+            <TurnBars
+              turns={turns.map((t, i) => ({
+                name: `Q${i + 1}`,
+                topic: t.evaluation.topic,
+                average: turnAverage(t.evaluation),
+              }))}
+            />
           </ChartCard>
         </section>
 
@@ -96,12 +116,16 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
         </section>
 
         <section aria-labelledby="answers">
-          <h2 id="answers" className="font-display text-3xl font-bold tracking-tight">Answer by answer</h2>
+          <h2 id="answers" className="font-display text-3xl font-bold tracking-tight">
+            Answer by answer
+          </h2>
           <p className="mt-2 mb-6 text-muted">
             <span className="marker">Highlighted text</span> is the passage the depth score rests on.
           </p>
           <TurnBreakdown turns={turns} round={session.position.round} />
-          <p className="mt-6 text-sm text-muted">Scored by {[...new Set(session.evaluations.map((e) => e.evaluatedBy))].join(" and ")}.</p>
+          <p className="mt-6 text-sm text-muted">
+            Scored by {[...new Set(session.evaluations.map((e) => e.evaluatedBy))].join(" and ")}.
+          </p>
         </section>
       </main>
     </div>
@@ -117,7 +141,8 @@ function Metric({ label, value, unit }: { label: string; value: string | number 
           <span className="font-display text-xl font-semibold text-muted">Not measured</span>
         ) : (
           <>
-            <span className="font-display text-3xl font-bold tabular-nums">{value}</span> <span className="text-sm text-muted">{unit}</span>
+            <span className="font-display text-3xl font-bold tabular-nums">{value}</span>{" "}
+            <span className="text-sm text-muted">{unit}</span>
           </>
         )}
       </dd>

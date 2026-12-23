@@ -2,10 +2,18 @@ import Link from "next/link";
 
 export function Brand({ className = "" }: { className?: string }) {
   return (
-    <Link href="/" className={`inline-flex items-center gap-2 rounded font-display text-xl font-bold tracking-tight ${className}`}>
+    <Link
+      href="/"
+      className={`inline-flex items-center gap-2 rounded font-display text-xl font-bold tracking-tight ${className}`}
+    >
       <svg viewBox="0 0 24 24" className="size-6" aria-hidden="true">
         <rect width="24" height="24" rx="6" className="fill-pine" />
-        <path d="M6 9v6M10 6.5v11M14 9.5v5M18 11v2" stroke="var(--color-marker)" strokeWidth="2" strokeLinecap="round" />
+        <path
+          d="M6 9v6M10 6.5v11M14 9.5v5M18 11v2"
+          stroke="var(--color-marker)"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
       </svg>
       Verdict
     </Link>

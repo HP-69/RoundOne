@@ -11,23 +11,35 @@ export function RoleFitTable({ fit }: { fit: RoleFit }) {
   const { total, tested, strong } = fit.mustHaves;
   return (
     <section aria-labelledby="fit">
-      <h2 id="fit" className="font-display text-3xl font-bold tracking-tight">How you measure up to the job</h2>
+      <h2 id="fit" className="font-display text-3xl font-bold tracking-tight">
+        How you measure up to the job
+      </h2>
       <p className="mt-2 mb-6 text-muted">
         Strong on {strong} of {total} must-haves. {tested < total && `${total - tested} not reached in this interview.`}
       </p>
       <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
         {fit.requirements.map((r) => (
-          <li key={r.skill} className="grid gap-x-6 gap-y-2 px-5 py-4 sm:grid-cols-[1fr_auto_4rem] sm:items-center sm:px-7">
+          <li
+            key={r.skill}
+            className="grid gap-x-6 gap-y-2 px-5 py-4 sm:grid-cols-[1fr_auto_4rem] sm:items-center sm:px-7"
+          >
             <div>
               <p className="font-semibold">
-                {r.skill} <span className="ml-1 text-sm font-normal text-muted">{r.importance === "must" ? "Must have" : "Nice to have"}</span>
+                {r.skill}{" "}
+                <span className="ml-1 text-sm font-normal text-muted">
+                  {r.importance === "must" ? "Must have" : "Nice to have"}
+                </span>
               </p>
               {r.jobQuote && <p className="mt-0.5 text-sm leading-relaxed text-muted">“{r.jobQuote}”</p>}
             </div>
-            <span className={`justify-self-start rounded-full px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap ${STATUS[r.status].className}`}>
+            <span
+              className={`justify-self-start rounded-full px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap ${STATUS[r.status].className}`}
+            >
               {STATUS[r.status].label}
             </span>
-            <span className="font-semibold tabular-nums sm:text-right">{r.score === null ? "" : `${r.score.toFixed(1)} / 5`}</span>
+            <span className="font-semibold tabular-nums sm:text-right">
+              {r.score === null ? "" : `${r.score.toFixed(1)} / 5`}
+            </span>
           </li>
         ))}
       </ul>

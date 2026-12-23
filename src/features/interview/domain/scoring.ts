@@ -1,5 +1,11 @@
 import type { Round } from "@/features/position/catalog";
-import { MAX_FOLLOW_UPS, VERDICT_BANDS, type NextAction, type Rubric, type VerdictBand } from "@/features/interview/schemas";
+import {
+  MAX_FOLLOW_UPS,
+  VERDICT_BANDS,
+  type NextAction,
+  type Rubric,
+  type VerdictBand,
+} from "@/features/interview/schemas";
 
 export const COMPETENCIES = [
   { key: "depthScore", label: "Technical depth" },

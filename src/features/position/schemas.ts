@@ -7,7 +7,13 @@ export const levelSchema = z.enum(keysOf<Level>(LEVELS));
 export const roundSchema = z.enum(keysOf<Round>(ROUNDS));
 
 export const MAX_CONTEXT_CHARS = 15_000;
-const optionalText = (max: number) => z.string().trim().max(max).optional().transform((value) => value || null);
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .transform((value) => value || null);
 
 /** What the candidate tells us about the job. */
 export const positionInputSchema = z.object({
@@ -24,7 +30,10 @@ export const requirementSchema = z.object({
   skill: z.string().trim().min(1).max(60).describe("One skill or responsibility, 1 to 5 words"),
   importance: z.enum(["must", "nice"]).describe("must if the posting requires it or the job can't be done without it"),
   jobQuote: z.string().max(300).describe("Exact words from the job description that show this, or an empty string"),
-  resumeQuote: z.string().max(300).describe("Exact words from the resume that best support this skill, or an empty string"),
+  resumeQuote: z
+    .string()
+    .max(300)
+    .describe("Exact words from the resume that best support this skill, or an empty string"),
 });
 export type Requirement = z.infer<typeof requirementSchema>;
 

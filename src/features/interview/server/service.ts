@@ -159,19 +159,29 @@ export async function listSessions(visitor: string, limit: number): Promise<Sess
 
 export async function findSampleId(): Promise<string | null> {
   const sample = await db().interviewSession.findFirst({
-    where: { visitorId: null, status: "COMPLETED" }, orderBy: { createdAt: "desc" }, select: { id: true },
+    where: { visitorId: null, status: "COMPLETED" },
+    orderBy: { createdAt: "desc" },
+    select: { id: true },
   });
   return sample?.id ?? null;
 }
 
-export async function startInterview(input: StartInput, visitor: string, llm: InterviewLlm = getInterviewer()): Promise<SessionView> {
+export async function startInterview(
+  input: StartInput,
+  visitor: string,
+  llm: InterviewLlm = getInterviewer(),
+): Promise<SessionView> {
   const { topicCount, ...position } = input;
   const state = await runInterviewGraph(llm, { position, topicCount });
   return createSession(state, visitor, llm);
 }
 
 /** A new interview for the same job, aimed at the skills that went worst last time. */
-export async function practiseAgain(id: string, visitor: string, llm: InterviewLlm = getInterviewer()): Promise<SessionView> {
+export async function practiseAgain(
+  id: string,
+  visitor: string,
+  llm: InterviewLlm = getInterviewer(),
+): Promise<SessionView> {
   const row = await findOwned(id, visitor);
   if (!row) throw new ApiError(404, "Interview not found");
   if (row.status !== "COMPLETED") throw new ApiError(409, "Finish this interview first");
@@ -225,7 +235,11 @@ function aiMessage(state: InterviewStateType) {
   return { content, wordCount: countWords(content) };
 }
 
-export async function takeTurn(request: TurnRequest, visitor: string, llm: InterviewLlm = getInterviewer()): Promise<SessionView> {
+export async function takeTurn(
+  request: TurnRequest,
+  visitor: string,
+  llm: InterviewLlm = getInterviewer(),
+): Promise<SessionView> {
   const row = await findOwned(request.sessionId, visitor);
   if (!row) throw new ApiError(404, "Interview not found");
   if (row.status === "COMPLETED") throw new ApiError(409, "This interview is already finished");
@@ -276,7 +290,12 @@ export async function takeTurn(request: TurnRequest, visitor: string, llm: Inter
 }
 
 /** Nothing is written until the whole graph step has succeeded, so a failed turn can simply be retried. */
-async function persistTurn(row: SessionRow, state: InterviewStateType, answer: CandidateAnswer | undefined, lastSequence: number) {
+async function persistTurn(
+  row: SessionRow,
+  state: InterviewStateType,
+  answer: CandidateAnswer | undefined,
+  lastSequence: number,
+) {
   await db().$transaction(async (tx) => {
     const claimed = await tx.interviewSession.updateMany({
       where: { id: row.id, version: row.version, status: "IN_PROGRESS" },

@@ -66,14 +66,26 @@ export function VoiceRecorder({ sessionId, questionEndedAt, submitting, onLive, 
   const busy = submitting || status === "finishing";
   const label = submitting
     ? "Reviewing your answer…"
-    : { connecting: "Connecting your microphone…", listening: "Listening. Take your time.", finishing: "Catching your last words…" }[status];
+    : {
+        connecting: "Connecting your microphone…",
+        listening: "Listening. Take your time.",
+        finishing: "Catching your last words…",
+      }[status];
 
   return (
     <div>
       <div className="flex items-center gap-5 rounded-2xl border border-room-line bg-room-raised px-5 py-4">
-        <div ref={meter} aria-hidden="true" className={`flex h-14 flex-1 items-center gap-1 transition-opacity ${busy ? "opacity-30" : ""}`}>
+        <div
+          ref={meter}
+          aria-hidden="true"
+          className={`flex h-14 flex-1 items-center gap-1 transition-opacity ${busy ? "opacity-30" : ""}`}
+        >
           {Array.from({ length: BARS }, (_, i) => (
-            <span key={i} className="h-full flex-1 rounded-full bg-mint transition-transform duration-100" style={{ transform: "scaleY(0.06)" }} />
+            <span
+              key={i}
+              className="h-full flex-1 rounded-full bg-mint transition-transform duration-100"
+              style={{ transform: "scaleY(0.06)" }}
+            />
           ))}
         </div>
       </div>
@@ -88,7 +100,11 @@ export function VoiceRecorder({ sessionId, questionEndedAt, submitting, onLive, 
         >
           I&apos;m done answering
         </button>
-        <button onClick={() => onUseText(heard)} disabled={busy} className="rounded-xl px-4 py-3.5 font-semibold text-room-text hover:bg-room-raised disabled:opacity-40">
+        <button
+          onClick={() => onUseText(heard)}
+          disabled={busy}
+          className="rounded-xl px-4 py-3.5 font-semibold text-room-text hover:bg-room-raised disabled:opacity-40"
+        >
           Type instead
         </button>
       </div>

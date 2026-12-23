@@ -1,4 +1,11 @@
-import { QUESTION_KINDS, questionSchema, reportSynthesisSchema, rubricSchema, topicPlanSchema, type Topic } from "@/features/interview/schemas";
+import {
+  QUESTION_KINDS,
+  questionSchema,
+  reportSynthesisSchema,
+  rubricSchema,
+  topicPlanSchema,
+  type Topic,
+} from "@/features/interview/schemas";
 import { LEVELS, ROUNDS, type Round } from "@/features/position/catalog";
 import { findRequirement, planProblem } from "@/features/position/domain/roleProfile";
 import { roleProfileSchema, type Position, type RoleProfile } from "@/features/position/schemas";
@@ -12,7 +19,8 @@ const UNTRUSTED_NOTE =
 const ROUND_GUIDANCE: Record<Round, string> = {
   technical:
     "Technical round. Test working knowledge of the skills this job uses, in situations this team would really face. Mix question kinds, and prefer scenario and debugging over definitions.",
-  system_design: "System design round. Each topic is one aspect of designing a system this employer would plausibly build.",
+  system_design:
+    "System design round. Each topic is one aspect of designing a system this employer would plausibly build.",
   algorithms:
     "Algorithms round, spoken with no code editor. Ask for the approach, its complexity and its edge cases. Set each problem in this job's domain where that is natural.",
   behavioral:
@@ -33,7 +41,10 @@ const tagged = (tag: string, text: string | null) => (text ? `\n<${tag}>\n${text
 const listRequirements = (profile: RoleProfile) =>
   profile.requirements
     .map((r) => {
-      const notes = [r.jobQuote && `posting says "${r.jobQuote}"`, r.resumeQuote && `resume says "${r.resumeQuote}"`].filter(Boolean);
+      const notes = [
+        r.jobQuote && `posting says "${r.jobQuote}"`,
+        r.resumeQuote && `resume says "${r.resumeQuote}"`,
+      ].filter(Boolean);
       return `- ${r.skill} [${r.importance === "must" ? "must have" : "nice to have"}]${notes.length ? `: ${notes.join("; ")}` : ""}`;
     })
     .join("\n");
@@ -49,7 +60,9 @@ function describeTopic(topic: Topic, profile: RoleProfile): string {
     requirement?.resumeQuote && `Their resume says: "${requirement.resumeQuote}"`,
     `Question kind: ${QUESTION_KINDS[topic.kind]}`,
     `A strong answer covers: ${topic.focus}`,
-  ].filter(Boolean).join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 const avoidRepeats = ({ previousQuestions }: Practice) =>
@@ -148,9 +161,17 @@ ${task}`,
     },
 
     async synthesizeReport({ position, profile, overallScore, evaluations, transcript }) {
-      const scored = evaluations.map(({ topic, skill, depthScore, accuracyScore, clarityScore, tradeoffsScore, feedback }) => ({
-        topic, skill, depthScore, accuracyScore, clarityScore, tradeoffsScore, feedback,
-      }));
+      const scored = evaluations.map(
+        ({ topic, skill, depthScore, accuracyScore, clarityScore, tradeoffsScore, feedback }) => ({
+          topic,
+          skill,
+          depthScore,
+          accuracyScore,
+          clarityScore,
+          tradeoffsScore,
+          feedback,
+        }),
+      );
       const { value } = await generate({
         task: "write_report",
         schema: reportSynthesisSchema,

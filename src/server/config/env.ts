@@ -2,7 +2,11 @@ import { z } from "zod";
 
 export class ConfigError extends Error {}
 
-const optional = z.string().trim().optional().transform((value) => value || undefined);
+const optional = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => value || undefined);
 const providerSchema = z.enum(["gemini", "groq", "scripted"]);
 export type Provider = z.infer<typeof providerSchema>;
 

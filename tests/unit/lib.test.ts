@@ -35,7 +35,11 @@ describe("speech metrics", () => {
   });
 
   it("reports no pace or latency for an all-typed interview", () => {
-    expect(aggregateSpeech([answer("typed").telemetry])).toEqual({ avgWpm: null, totalFillerWords: 0, avgResponseLatencyMs: null });
+    expect(aggregateSpeech([answer("typed").telemetry])).toEqual({
+      avgWpm: null,
+      totalFillerWords: 0,
+      avgResponseLatencyMs: null,
+    });
   });
 });
 

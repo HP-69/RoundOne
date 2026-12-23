@@ -19,7 +19,13 @@ describe("interview graph", () => {
     const { llm, asked } = fakeLlm([3, 4, 5, 3, 4]);
     const state = await runInterviewGraph(llm, { ...context, pendingAnswers: answers(5) });
     expect(asked.map((q) => q.topic)).toEqual(["A", "B", "C", "D", "E"]);
-    expect(state.evaluations.map((e) => e.nextAction)).toEqual(["next_topic", "next_topic", "next_topic", "next_topic", "finish"]);
+    expect(state.evaluations.map((e) => e.nextAction)).toEqual([
+      "next_topic",
+      "next_topic",
+      "next_topic",
+      "next_topic",
+      "finish",
+    ]);
     expect(state.report).not.toBeNull();
   });
 
@@ -67,7 +73,9 @@ describe("interview graph", () => {
 
   it("keeps quotes the candidate said and drops ones they did not", async () => {
     const quotes = ["we STORE it, under a key", "I invented Postgres"];
-    const { llm } = fakeLlm([], { evaluate: async () => ({ rubric: rubric(4, { evidenceQuote: quotes.shift()! }), model: "fake" }) });
+    const { llm } = fakeLlm([], {
+      evaluate: async () => ({ rubric: rubric(4, { evidenceQuote: quotes.shift()! }), model: "fake" }),
+    });
     const said = "Well, we store it under a key.";
     const state = await runInterviewGraph(llm, { ...context, pendingAnswers: [answer(said), answer(said)] });
     expect(state.evaluations.map((e) => e.evidenceQuote)).toEqual(["we store it under a key", ""]);
@@ -75,8 +83,14 @@ describe("interview graph", () => {
 
   it("analyses the posting, then ties every planned topic to a requirement in it", async () => {
     const analyseRole = vi.fn(async () => PROFILE);
-    const { llm } = fakeLlm([], { analyseRole, planTopics: async () => TOPICS.map((t, i) => ({ ...t, skill: ["kafka streams", "Go", "GraphQL", "Go", "Kafka"][i] })) });
-    const state = await runInterviewGraph(llm, { position: { ...POSITION, jobDescription: "Kafka and Go. GraphQL is a plus." } });
+    const { llm } = fakeLlm([], {
+      analyseRole,
+      planTopics: async () =>
+        TOPICS.map((t, i) => ({ ...t, skill: ["kafka streams", "Go", "GraphQL", "Go", "Kafka"][i] })),
+    });
+    const state = await runInterviewGraph(llm, {
+      position: { ...POSITION, jobDescription: "Kafka and Go. GraphQL is a plus." },
+    });
     expect(analyseRole).toHaveBeenCalledOnce();
     expect(state.topics.map((t) => t.skill)).toEqual(["Kafka", "Go", "GraphQL", "Go", "Kafka"]);
   });
@@ -90,7 +104,10 @@ describe("interview graph", () => {
   it("scores a skipped question without a model call and never follows up on it", async () => {
     const evaluate = vi.fn();
     const { llm, asked } = fakeLlm([], { evaluate });
-    const state = await runInterviewGraph(llm, { ...context, pendingAnswers: [{ ...answer("(Skipped)"), skipped: true }] });
+    const state = await runInterviewGraph(llm, {
+      ...context,
+      pendingAnswers: [{ ...answer("(Skipped)"), skipped: true }],
+    });
     expect(evaluate).not.toHaveBeenCalled();
     expect(asked.at(-1)).toEqual({ mode: "next_topic", topic: "B" });
     expect(state.evaluations[0]).toMatchObject({ depthScore: 1, evidenceQuote: "", nextAction: "next_topic" });

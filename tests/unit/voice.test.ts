@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { applyResult, emptyTranscript, fullText, speechTiming, type SttResult } from "@/features/voice/transcriptState";
 
-function result(transcript: string, flags: Partial<SttResult> = {}, words: { start: number; end: number }[] = []): SttResult {
+function result(
+  transcript: string,
+  flags: Partial<SttResult> = {},
+  words: { start: number; end: number }[] = [],
+): SttResult {
   return { ...flags, channel: { alternatives: [{ transcript, words }] } };
 }
 const play = (...results: SttResult[]) => results.reduce(applyResult, emptyTranscript);
@@ -17,14 +21,21 @@ describe("live transcript", () => {
   });
 
   it("keeps every part when the candidate stops mid-utterance", () => {
-    const state = play(result("One.", { is_final: true, speech_final: true }), result("Two", { is_final: true }), result("three"));
+    const state = play(
+      result("One.", { is_final: true, speech_final: true }),
+      result("Two", { is_final: true }),
+      result("three"),
+    );
     expect(fullText(state)).toBe("One. Two three");
   });
 
   it("measures from first word to last, ignoring silent results", () => {
     const state = play(
       result("", { is_final: true }),
-      result("hello there", { is_final: true }, [{ start: 1.5, end: 1.9 }, { start: 2, end: 2.4 }]),
+      result("hello there", { is_final: true }, [
+        { start: 1.5, end: 1.9 },
+        { start: 2, end: 2.4 },
+      ]),
       result("friend", { is_final: true, speech_final: true }, [{ start: 5, end: 5.5 }]),
       result("", { is_final: true, speech_final: true }),
     );
