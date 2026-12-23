@@ -11,7 +11,7 @@ import {
 } from "@/features/interview/schemas";
 import { decideNextAction, overallScore, reconcileBand } from "@/features/interview/domain/scoring";
 import { aggregateSpeech } from "@/features/interview/domain/telemetry";
-import type { InterviewStateType } from "@/graph/state";
+import type { InterviewStateType } from "@/features/interview/graph/state";
 
 type Update = Partial<InterviewStateType>;
 
