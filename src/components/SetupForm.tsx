@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { startInterview } from "@/lib/api";
-import { DOMAINS, LEVELS, MAX_CONTEXT_CHARS, type Domain, type Level } from "@/lib/schemas";
+import { DOMAINS, LEVELS, MAX_CONTEXT_CHARS, type Domain, type Level } from "@/features/interview/schemas";
 
 const optionClass =
   "relative rounded-xl border border-line bg-surface p-4 transition-colors hover:border-pine has-checked:border-pine has-checked:bg-pine-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-pine";

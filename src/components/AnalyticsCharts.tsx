@@ -4,7 +4,7 @@ import {
   Bar, BarChart, CartesianGrid, LabelList, PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
-import { COMPETENCIES, type CompetencyKey } from "@/lib/scoring";
+import { COMPETENCIES, type CompetencyKey } from "@/features/interview/domain/scoring";
 
 const PINE = "#0c5a4b";
 const GRID = "#d8e0dc";

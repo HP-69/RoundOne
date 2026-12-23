@@ -1,4 +1,4 @@
-import type { SpeechMetrics } from "@/lib/schemas";
+import type { SpeechMetrics } from "@/features/interview/schemas";
 
 /** Words that make a following "like" a verb or comparison, not a filler. */
 const LIKE_IS_MEANINGFUL_AFTER = new Set(

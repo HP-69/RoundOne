@@ -1,9 +1,9 @@
 import { runInterviewGraph } from "@/graph/interviewGraph";
 import type { InterviewStateType } from "@/graph/state";
 import type { InterviewLlm } from "@/lib/interviewLlm";
-import { evaluationSchema, finalReportSchema, MAX_FOLLOW_UPS } from "@/lib/schemas";
+import { evaluationSchema, finalReportSchema, MAX_FOLLOW_UPS } from "@/features/interview/schemas";
 import { createScriptedLlm } from "@/lib/scriptedLlm";
-import { countFillerWords, countWords } from "@/lib/telemetry";
+import { countFillerWords, countWords } from "@/features/interview/domain/telemetry";
 import type { Sample } from "@/evals/samples";
 
 export type SampleResult = { sample: Sample; state: InterviewStateType; path: string; problems: string[] };

@@ -1,6 +1,6 @@
 import { DeepgramClient } from "@deepgram/sdk";
 import { requestJson } from "@/lib/api";
-import type { SpeechTiming } from "@/lib/schemas";
+import type { SpeechTiming } from "@/features/interview/schemas";
 import { applyResult, emptyTranscript, fullText, speechTiming, type TranscriptState } from "@/voice/transcriptState";
 
 type Socket = Awaited<ReturnType<DeepgramClient["listen"]["v1"]["connect"]>>;

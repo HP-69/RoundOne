@@ -17,8 +17,8 @@ import {
   type StartRequest,
   type TurnRequest,
   type VerdictBand,
-} from "@/lib/schemas";
-import { countFillerWords, countWords } from "@/lib/telemetry";
+} from "@/features/interview/schemas";
+import { countFillerWords, countWords } from "@/features/interview/domain/telemetry";
 
 const sessionInclude = {
   messages: { orderBy: { sequence: "asc" } },

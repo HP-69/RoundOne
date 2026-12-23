@@ -3,7 +3,7 @@ import { SAMPLES } from "@/evals/samples";
 import { db } from "@/server/db/client";
 import { startInterview, takeTurn } from "@/lib/interviewService";
 import { createScriptedLlm } from "@/lib/scriptedLlm";
-import { countWords } from "@/lib/telemetry";
+import { countWords } from "@/features/interview/domain/telemetry";
 
 /** Adds one finished sample interview, played through the real service with the scripted evaluator. */
 async function main() {

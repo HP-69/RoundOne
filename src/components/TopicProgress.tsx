@@ -1,4 +1,4 @@
-import type { Topic } from "@/lib/schemas";
+import type { Topic } from "@/features/interview/schemas";
 
 export function TopicProgress({ topics, topicIndex, followUpCount }: { topics: Topic[]; topicIndex: number; followUpCount: number }) {
   return (

@@ -9,7 +9,7 @@ import { TopicProgress } from "@/components/TopicProgress";
 import { TranscriptPanel, type LiveTranscript } from "@/components/TranscriptPanel";
 import { VoiceRecorder } from "@/components/VoiceRecorder";
 import { fetchSession, RequestError, sendTurn } from "@/lib/api";
-import { DOMAINS, LEVELS, type SessionView, type SpeechTiming, type TurnRequest } from "@/lib/schemas";
+import { DOMAINS, LEVELS, type SessionView, type SpeechTiming, type TurnRequest } from "@/features/interview/schemas";
 import { BrowserSpeechOutput } from "@/voice/speechOutput";
 
 type Asked = { questionId: string; endedAt: number };
