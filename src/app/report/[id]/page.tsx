@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { visitorId } from "@/server/http/visitor";
 import { notFound, redirect } from "next/navigation";
 import { CompetencyRadar, TurnBars } from "@/features/report/components/AnalyticsCharts";
 import { RoleFitTable } from "@/features/report/components/RoleFitTable";
@@ -16,7 +17,7 @@ import { competencyAverages, turnAverage } from "@/features/interview/domain/sco
 export const metadata: Metadata = { title: "Report" };
 
 export default async function ReportPage({ params }: { params: Promise<{ id: string }> }) {
-  const session = await getSession((await params).id);
+  const session = await getSession((await params).id, await visitorId());
   if (!session) notFound();
   if (!session.report) redirect(`/interview/${session.id}`);
 

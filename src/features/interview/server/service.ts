@@ -105,9 +105,23 @@ function toView(row: SessionRow): SessionView {
   };
 }
 
-export async function getSession(id: string): Promise<SessionView | null> {
-  const row = await db().interviewSession.findUnique({ where: { id }, include: sessionInclude });
+/** Someone else's interview is reported as missing, so ids cannot be probed. */
+async function findOwned(id: string, visitor: string): Promise<SessionRow | null> {
+  return db().interviewSession.findFirst({ where: { id, visitorId: visitor }, include: sessionInclude });
+}
+
+/** Readable by its owner, or by anyone if it is a sample. */
+export async function getSession(id: string, visitor: string): Promise<SessionView | null> {
+  const row = await db().interviewSession.findFirst({
+    where: { id, OR: [{ visitorId: visitor }, { visitorId: null }] },
+    include: sessionInclude,
+  });
   return row && toView(row);
+}
+
+export async function deleteSession(id: string, visitor: string): Promise<void> {
+  const { count } = await db().interviewSession.deleteMany({ where: { id, visitorId: visitor } });
+  if (count === 0) throw new ApiError(404, "Interview not found");
 }
 
 export type SessionSummary = {
@@ -119,8 +133,9 @@ export type SessionSummary = {
   verdictBand: VerdictBand | null;
 };
 
-export async function listRecentSessions(limit = 6): Promise<SessionSummary[]> {
+export async function listSessions(visitor: string, limit: number): Promise<SessionSummary[]> {
   const rows = await db().interviewSession.findMany({
+    where: { visitorId: visitor },
     orderBy: { createdAt: "desc" },
     take: limit,
     include: { report: { select: { overallScore: true, verdictBand: true } } },
@@ -140,12 +155,20 @@ export async function listRecentSessions(limit = 6): Promise<SessionSummary[]> {
   }));
 }
 
-export async function startInterview(input: StartInput, llm: InterviewLlm = getInterviewer()): Promise<SessionView> {
+export async function findSampleId(): Promise<string | null> {
+  const sample = await db().interviewSession.findFirst({
+    where: { visitorId: null, status: "COMPLETED" }, orderBy: { createdAt: "desc" }, select: { id: true },
+  });
+  return sample?.id ?? null;
+}
+
+export async function startInterview(input: StartInput, visitor: string, llm: InterviewLlm = getInterviewer()): Promise<SessionView> {
   const { topicCount, ...position } = input;
   const state = await runInterviewGraph(llm, { position, topicCount });
   const profile = state.profile!;
   const row = await db().interviewSession.create({
     data: {
+      visitorId: visitor,
       positionTitle: position.title,
       company: position.company,
       domain: profile.family,
@@ -170,8 +193,8 @@ function aiMessage(state: InterviewStateType) {
   return { content, wordCount: countWords(content) };
 }
 
-export async function takeTurn(request: TurnRequest, llm: InterviewLlm = getInterviewer()): Promise<SessionView> {
-  const row = await db().interviewSession.findUnique({ where: { id: request.sessionId }, include: sessionInclude });
+export async function takeTurn(request: TurnRequest, visitor: string, llm: InterviewLlm = getInterviewer()): Promise<SessionView> {
+  const row = await findOwned(request.sessionId, visitor);
   if (!row) throw new ApiError(404, "Interview not found");
   if (row.status === "COMPLETED") throw new ApiError(409, "This interview is already finished");
 
@@ -215,7 +238,7 @@ export async function takeTurn(request: TurnRequest, llm: InterviewLlm = getInte
   });
 
   await persistTurn(row, state, pendingAnswers[0], lastMessage.sequence);
-  return (await getSession(row.id))!;
+  return (await getSession(row.id, visitor))!;
 }
 
 /** Nothing is written until the whole graph step has succeeded, so a failed turn can simply be retried. */
