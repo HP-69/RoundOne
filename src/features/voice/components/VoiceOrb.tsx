@@ -53,7 +53,7 @@ export function VoiceOrb({ name, status, active, level, tone }: Props) {
   const { ring, bar, edge } = TONES[tone];
   return (
     <div className="flex w-36 flex-col items-center sm:w-52">
-      <div className="relative grid size-28 place-items-center sm:size-40">
+      <div className="relative size-28 sm:size-40">
         <div ref={rings} aria-hidden="true" className={`transition-opacity ${active ? "opacity-100" : "opacity-40"}`}>
           <span className={`absolute inset-0 rounded-full opacity-20 ${ring}`} />
           <span className={`absolute inset-0 rounded-full opacity-10 ${ring}`} />
