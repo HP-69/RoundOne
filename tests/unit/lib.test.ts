@@ -46,8 +46,7 @@ describe("speech metrics", () => {
 });
 
 describe("routing and bands", () => {
-  const at = (...asked: [Difficulty, number][]) =>
-    asked.map(([difficulty, depthScore]) => ({ difficulty, depthScore }));
+  const at = (...asked: [Difficulty, number][]) => asked.map(([difficulty, solidity]) => ({ difficulty, solidity }));
   it.each([
     ["a good answer earns a harder question", at([1, 3]), "go_deeper", 2],
     ["and another", at([1, 4], [2, 3]), "go_deeper", 3],

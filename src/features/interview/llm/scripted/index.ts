@@ -1,7 +1,14 @@
 import type { InterviewLlm } from "@/features/interview/llm/port";
-import { bandForScore, COMPETENCIES, competencyAverages, overallScore } from "@/features/interview/domain/scoring";
+import {
+  bandForScore,
+  COMPETENCIES,
+  competencyAverages,
+  countedEvaluations,
+  depthReached,
+  overallScore,
+} from "@/features/interview/domain/scoring";
 import { countFillerWords, tokenize } from "@/features/interview/domain/telemetry";
-import { depthLadder, depthReached, expectedDepth } from "@/features/interview/domain/depth";
+import { depthLadder, expectedDepth } from "@/features/interview/domain/depth";
 import { SCRIPTED_EVALUATOR, type Difficulty } from "@/features/interview/schemas";
 import { scriptedTopic, type ScriptedTopic } from "./bank";
 import { readRole } from "./roleReader";
@@ -135,10 +142,11 @@ export function createScriptedLlm(): InterviewLlm {
     },
 
     async synthesizeReport({ position, overallScore: score, evaluations }) {
-      const averages = competencyAverages(evaluations);
+      const counted = countedEvaluations(evaluations, position.level);
+      const averages = competencyAverages(counted);
       const ranked = [...COMPETENCIES].sort((a, b) => averages[b.key] - averages[a.key]);
-      const topics = [...new Set(evaluations.map((e) => e.topic))]
-        .map((topic) => ({ topic, average: overallScore(evaluations.filter((e) => e.topic === topic)) }))
+      const topics = [...new Set(counted.map((e) => e.topic))]
+        .map((topic) => ({ topic, average: overallScore(counted.filter((e) => e.topic === topic)) }))
         .sort((a, b) => b.average - a.average);
       const [top, bottom] = [topics[0], topics[topics.length - 1]];
       const [best, worst] = [ranked[0], ranked[ranked.length - 1]];

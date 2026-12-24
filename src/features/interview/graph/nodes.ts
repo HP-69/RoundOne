@@ -11,7 +11,7 @@ import {
   topicPlanSchema,
   type Topic,
 } from "@/features/interview/schemas";
-import { nextStep, PASSING_DEPTH, startingDifficulty, type Asked } from "@/features/interview/domain/depth";
+import { nextStep, PASSING, solidity, startingDifficulty, type Asked } from "@/features/interview/domain/depth";
 import { introductionFor } from "@/features/interview/domain/introduction";
 import {
   countedEvaluations,
@@ -104,9 +104,9 @@ export function createNodes(llm: InterviewLlm) {
 
       const earlier = (followUpCount ? state.evaluations.slice(-followUpCount) : []).map((e): Asked => ({
         difficulty: e.difficulty,
-        depthScore: e.depthScore,
+        solidity: solidity(e),
       }));
-      const stepAfter = (depthScore: number) => nextStep([...earlier, { difficulty, depthScore }]);
+      const stepAfter = (score: number) => nextStep([...earlier, { difficulty, solidity: score }]);
 
       const review = answer.skipped
         ? skippedReview(topic)
@@ -116,7 +116,7 @@ export function createNodes(llm: InterviewLlm) {
             difficulty,
             question: state.transcript[asked]?.content ?? "",
             answer: answer.content,
-            followUps: { missing: stepAfter(1), thin: stepAfter(2), good: stepAfter(PASSING_DEPTH) },
+            followUps: { missing: stepAfter(1), thin: stepAfter(2), good: stepAfter(PASSING) },
             transcript: state.transcript.slice(0, Math.max(0, asked)),
           });
 
@@ -131,7 +131,7 @@ export function createNodes(llm: InterviewLlm) {
 
       const rubric = rubricSchema.parse(review.rubric);
       const decision = decideNextAction({
-        asked: [...earlier, { difficulty, depthScore: rubric.depthScore }],
+        asked: [...earlier, { difficulty, solidity: solidity(rubric) }],
         topicIndex,
         topicCount: state.topics.length,
         skipped: answer.skipped,

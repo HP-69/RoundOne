@@ -1,7 +1,8 @@
 import type { Level, Round } from "@/features/position/catalog";
-import { expectedDepth, nextStep, type Asked, type Step } from "@/features/interview/domain/depth";
+import { expectedDepth, nextStep, PASSING, solidity, type Asked, type Step } from "@/features/interview/domain/depth";
 import {
   VERDICT_BANDS,
+  type Difficulty,
   type Evaluation,
   type NextAction,
   type Rubric,
@@ -56,6 +57,15 @@ export function countedEvaluations<T extends Evaluation>(evaluations: T[], level
     return expected.length === 0 || overallScore([e]) >= overallScore(expected);
   });
 }
+
+/** Below this average a requirement is a gap, so an answer below it shows no depth either. */
+export const GAP_BELOW = 2.5;
+
+/** The hardest question they answered well, or 0 if there was none. */
+export const depthReached = (evaluations: Evaluation[]): Difficulty | 0 =>
+  evaluations
+    .filter((e) => solidity(e) >= PASSING && overallScore([e]) >= GAP_BELOW)
+    .reduce<Difficulty | 0>((deepest, e) => (e.difficulty > deepest ? e.difficulty : deepest), 0);
 
 export type Decision = Step | { action: Extract<NextAction, "next_topic" | "finish"> };
 
