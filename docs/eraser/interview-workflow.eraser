@@ -1,0 +1,85 @@
+// Verdict — Dynamic Interview & LangGraph Workflow (Eraser.io Diagram)
+// Shows every conditional branch, the 3-rung depth ladder, clarification loop,
+// skip shortcut, single-call evaluation, and async speculative prefetch.
+
+title Verdict — Dynamic Interview Workflow & Depth Ladder
+direction right
+
+Entry [color: blue, label: "1. Setup & Hydration"] {
+  Input [icon: file-text, label: "Candidate Input\nTitle · Company · Level · Round\nOptional Posting & Resume (≤15k chars)"]
+  Hydrate [icon: database, label: "Hydrate from Postgres\nInterviewSession + Messages\n+ Evaluations (No Checkpointer)"]
+  RouteEntry [icon: git-branch, color: purple, label: "routeEntry(state)\ntopics.length == 0?\nendRequested?\nintroduced?"]
+}
+
+SetupNodes [color: teal, label: "2. Role & Topic Planning"] {
+  RoleAnalyst [icon: search, label: "roleAnalyst\nCatalog shortcut (no LLM call)\nOR llm.analyseRole()\n+ verifyProfile() verbatim quotes"]
+  ContextLoader [icon: list, label: "contextLoader\nllm.planTopics(3 | 5 | 7)\nplanProblem() retry once\n+ alignTopics() in code"]
+}
+
+IntroPhase [color: cyan, label: "3. Warm Opening (Unscored)"] {
+  AskIntro [icon: message-circle, label: "interviewerNode (intro)\nintroductionFor(position)\nNo LLM call · zero wait"]
+  ListenIntro [icon: ear, label: "introductionListener\nSets introduced = true\nNever scored"]
+}
+
+CoreLoop [color: green, label: "4. Per-Turn Adaptive Loop"] {
+  Candidate [icon: user, color: blue, label: "Candidate Reply\nanswer | skip | end\n(Voice or Text)"]
+  Evaluator [icon: cpu, label: "rubricEvaluator\n1) skipped? -> rule: skipped (all 1s)\n2) else llm.evaluate() SINGLE CALL:\n   kind + rubric + ack + followUp\n   pre-computed branches: {missing, thin, good}\n3) locateQuote() drops fake quotes"]
+  ClarifyCheck [icon: help-circle, color: amber, label: "kind == clarification\n&& clarifications < 2?"]
+  DecideAction [icon: compass, color: purple, label: "decideNextAction() in Code\nsolidity = min(depth, accuracy)\nmax 2 follow-ups per topic"]
+  Interviewer [icon: message-square, label: "interviewerNode\nUses evaluator's followUp\nOR preparedQuestion (cache hit)\nOR llm.askQuestion() (fallback)\n+ toSpeakable() strips markdown"]
+}
+
+DepthLadder [color: indigo, label: "Depth Ladder (domain/depth.ts)"] {
+  Rung1 [label: "Level 1: Foundations\n(Behavioral: Example)"]
+  Rung2 [label: "Level 2: Applied\n(Behavioral: Own role)"]
+  Rung3 [label: "Level 3: Advanced\n(Behavioral: Reflection)"]
+  Rung1 > Rung2: solidity >= 3 (go_deeper)
+  Rung2 > Rung3: solidity >= 3 (go_deeper)
+  Rung3 > Rung2: solidity == 1 or 2nd miss (follow_up)
+  Rung2 > Rung1: solidity == 1 or 2nd miss (follow_up)
+}
+
+CommitAndPrefetch [color: orange, label: "5. Persist & Speculative Prefetch"] {
+  PersistTx [icon: lock, label: "Atomic $transaction\nWHERE version = row.version\nAND status = IN_PROGRESS\nBumps version + 1"]
+  Response [icon: send, label: "HTTP 200 JSON\nUpdated SessionView"]
+  Prefetch [icon: fast-forward, label: "next/server after()\nprepareNextQuestion()\nWrites preparedQuestion\nNever bumps version · best effort"]
+}
+
+Closing [color: emerald, label: "6. Report & Retry Loop"] {
+  ReportGen [icon: award, label: "reportGenerator\ncountedEvaluations() (stretch safe)\noverallScore() in TS\nllm.synthesizeReport()\nreconcileBand() (±1 clamp)"]
+  ReportUI [icon: bar-chart-2, label: "Report Page\nDepth per skill · Role Fit\nVerbatim highlights · Radar/Bars\nMarkdown export"]
+  Practice [icon: repeat, label: "POST /practice\nWeakest skills first\npreviousQuestions excluded\nSkips intro (introduced=true)"]
+}
+
+// Main flow
+Input > Hydrate: POST /start or /turn
+Hydrate > RouteEntry
+RouteEntry > RoleAnalyst: topics.length == 0
+RouteEntry > ListenIntro: !introduced
+RouteEntry > Evaluator: introduced
+RouteEntry > ReportGen: endRequested
+
+RoleAnalyst > ContextLoader: verified RoleProfile
+ContextLoader > AskIntro: aligned Topics
+AskIntro > Candidate: await intro
+Candidate > ListenIntro: intro reply
+ListenIntro > Interviewer: mode = opening
+Interviewer > Candidate: await answer
+
+Candidate > Evaluator: answer / skip
+Evaluator > ClarifyCheck
+ClarifyCheck > Interviewer: yes -> mode = clarify\n(unscored, clarifications++)
+ClarifyCheck > DecideAction: no -> rubric scored
+
+DecideAction > Interviewer: follow_up / go_deeper / next_topic
+DecideAction > ReportGen: finish (last topic done)
+DecideAction --> DepthLadder: consults nextStep()
+
+Interviewer > PersistTx: state update complete
+ReportGen > PersistTx: status = COMPLETED
+PersistTx > Response
+Response --> Prefetch: non-blocking post-response
+
+ReportGen > ReportUI
+ReportUI > Practice: practise again
+Practice --> Hydrate: new session linked via practiceOfId

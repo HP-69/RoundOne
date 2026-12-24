@@ -1,0 +1,103 @@
+// Verdict — PostgreSQL / Prisma 7 Entity Relationship Diagram (Eraser.io ERD)
+// Matches prisma/schema.prisma exactly.
+
+title Verdict — Database Schema (Prisma 7 / PostgreSQL)
+
+InterviewSession [icon: table, color: blue] {
+  id string pk
+  visitorId string nullable // null = public sample report
+  practiceOfId string fk // self-ref InterviewSession.id (onDelete: SetNull)
+  positionTitle string
+  company string nullable
+  domain string // job family, e.g. backend
+  level string // junior | mid | senior | staff
+  round string // technical | system_design | algorithms | behavioral
+  jobDescription string nullable // kept server-side only
+  resumeContext string nullable // kept server-side only
+  roleProfile json // { family, summary, requirements[] }
+  evaluator string // model id(s) or scripted
+  status enum // IN_PROGRESS | COMPLETED
+  topics json // [{ title, focus, skill, kind, reason }]
+  currentTopic string
+  topicIndex int
+  followUpCount int
+  difficulty int // 1=foundations, 2=applied, 3=advanced
+  clarifications int // 0..2 per question
+  introduced boolean // false during opening introduction
+  maxTopics int // 3 | 5 | 7
+  preparedQuestion json nullable // { topicIndex, difficulty, question }
+  version int // optimistic concurrency lock
+  createdAt timestamp
+  completedAt timestamp nullable
+  transportMode string // realtime | deepgram_stt | text_demo
+  githubUsername string nullable
+  candidateContext json nullable // { github, job, resume }
+  realtimeCallId string nullable // the call allowed to write
+  startedAt timestamp nullable
+  endedAt timestamp nullable
+}
+
+Message [icon: message-square, color: green] {
+  id string pk
+  sessionId string fk // onDelete: Cascade
+  role enum // AI | CANDIDATE
+  content string
+  sequence int // unique(sessionId, sequence)
+  audioDurationMs int nullable // spoken answers only; column "durationMs"
+  wordCount int
+  fillerWordCount int
+  responseLatencyMs int nullable // end of AI speech to first word
+  skipped boolean
+  transcriptSource string nullable // openai_realtime | deepgram | manual
+  topicIndex int nullable // live answers: what was asked
+  difficulty int nullable // live answers
+  solidity int nullable // live answers: first impression, never a score
+  timestamp timestamp // column "createdAt"
+}
+
+TurnEvaluation [icon: check-circle, color: purple] {
+  id string pk
+  sessionId string fk // onDelete: Cascade
+  messageId string fk // unique -> Message.id
+  topic string
+  skill string // requirement name in roleProfile
+  depthScore int // 1..5
+  accuracyScore int // 1..5
+  clarityScore int // 1..5
+  tradeoffsScore int // 1..5
+  evidenceQuote string // verbatim span or empty string
+  feedback string
+  strongerAnswer string
+  evaluatedBy string // actual model id (tracks failover)
+  difficulty int // 1 | 2 | 3
+  nextAction enum // follow_up | go_deeper | next_topic | finish
+  createdAt timestamp
+}
+
+FinalReport [icon: award, color: orange] {
+  id string pk
+  sessionId string fk // unique -> InterviewSession.id
+  overallScore float // 1.0..5.0
+  verdictBand enum // STRONG_HIRE | HIRE | LEAN_NO_HIRE | NO_HIRE
+  summary string
+  strengths json // string[]
+  weakAreas json // string[]
+  nextSteps json // string[]
+  avgWpm float nullable
+  totalFillerWords int
+  avgResponseLatencyMs int nullable
+  createdAt timestamp
+}
+
+RateLimit [icon: shield, color: red] {
+  key string pk // action:scope:id
+  windowStart timestamp pk // floored to hour
+  count int // atomic increment
+}
+
+// Relationships
+InterviewSession.id < Message.sessionId
+InterviewSession.id < TurnEvaluation.sessionId
+InterviewSession.id - FinalReport.sessionId
+InterviewSession.id < InterviewSession.practiceOfId
+Message.id - TurnEvaluation.messageId

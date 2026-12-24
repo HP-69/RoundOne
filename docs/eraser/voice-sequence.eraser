@@ -1,0 +1,52 @@
+// Verdict — Live Voice Streaming & Speech Telemetry Sequence (Eraser.io Sequence Diagram)
+// Shows how DEEPGRAM_API_KEY stays strictly on the server while audio streams
+// directly from the browser AudioWorklet to Deepgram Nova-3 over WebSocket.
+
+title Verdict — Live Voice Streaming & Speech Telemetry
+
+Browser [icon: chrome, color: blue]
+Worklet [icon: mic, color: cyan, label: "AudioWorklet (pcm-worklet.js)"]
+API [icon: server, color: green, label: "Next.js API"]
+DeepgramAuth [icon: key, color: orange, label: "Deepgram Auth API"]
+DeepgramWSS [icon: radio, color: orange, label: "Deepgram Nova-3 WSS"]
+Postgres [icon: database, color: teal, label: "PostgreSQL"]
+
+// Step 1: Interviewer asks question via Web Speech API
+Browser > Browser: BrowserSpeechOutput.speak(question)\n(sentence-chunked, records questionEndedAt)
+
+// Step 2: Candidate starts speaking
+Browser > Worklet: getUserMedia({ echoCancellation, noiseSuppression })\nload /pcm-worklet.js
+loop [Every ~100 ms while speaking] {
+  Worklet > Browser: Int16 PCM chunk + RMS energy level
+  opt [Before WebSocket opens] {
+    Browser > Browser: Queue chunk in backlog[] (zero lost first words)
+  }
+}
+
+// Step 3: Mint short-lived streaming token (API key never leaves server)
+Browser > API: POST /api/deepgram/token { sessionId }
+API > Postgres: verify session owned by visitor && IN_PROGRESS
+API > Postgres: rateLimit.upsert("voice:visitor:id", limit=200/hr)
+API > DeepgramAuth: auth.v1.tokens.grant({ ttl_seconds: 30 })
+DeepgramAuth > API: { access_token }
+API > Browser: 200 { accessToken }
+
+// Step 4: Direct browser -> Deepgram WebSocket
+Browser > DeepgramWSS: Connect (Bearer accessToken)\nnova-3 · linear16 · interim_results · endpointing=300 · filler_words=true
+Browser > DeepgramWSS: Flush queued backlog[] chunks
+loop [Live speech streaming] {
+  Browser > DeepgramWSS: sendMedia(pcm)
+  DeepgramWSS > Browser: Results (interim / is_final / speech_final + word timestamps)
+  Browser > Browser: applyResult() -> locked / segment / interim\ntrack firstWordStart & lastWordEnd
+}
+
+// Step 5: Stop & drain final words
+Browser > Worklet: postMessage("flush") & stop mic tracks
+Browser > DeepgramWSS: sendCloseStream({ type: "CloseStream" })
+DeepgramWSS > Browser: final words (wait up to 4000 ms)
+Browser > Browser: Compute durationMs & responseLatencyMs
+
+// Step 6: Submit turn with transcript + speech timings
+Browser > API: POST /api/interview/turn\n{ action: "answer", questionId, answer, speech: { durationMs, responseLatencyMs } }
+API > Postgres: Persist Message (wordCount, fillerWordCount, durationMs, responseLatencyMs)
+API > Browser: 200 SessionView (next question or FinalReport)
