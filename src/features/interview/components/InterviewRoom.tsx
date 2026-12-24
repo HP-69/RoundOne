@@ -14,6 +14,8 @@ import type { SessionView, SpeechTiming, TurnRequest } from "@/features/intervie
 import { roleName } from "@/features/position/format";
 import { BrowserSpeechOutput } from "@/features/voice/speechOutput";
 
+const LONG_QUESTION = 160;
+
 type Asked = { questionId: string; endedAt: number };
 
 export function InterviewRoom({
@@ -154,7 +156,8 @@ export function InterviewRoom({
               </p>
               <h1
                 aria-live="polite"
-                className="font-display text-2xl leading-snug font-semibold sm:text-4xl sm:leading-tight"
+                // Long questions are set smaller, so the answer stays on screen.
+                className={`font-display leading-snug font-semibold ${question.content.length > LONG_QUESTION ? "text-xl sm:text-2xl" : "text-2xl sm:text-4xl sm:leading-tight"}`}
               >
                 {question.content}
               </h1>

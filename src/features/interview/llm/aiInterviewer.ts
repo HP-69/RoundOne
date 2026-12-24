@@ -1,4 +1,5 @@
-import { depthLadder, depthReached, expectedDepth, type Step } from "@/features/interview/domain/depth";
+import { depthLadder, expectedDepth, type Step } from "@/features/interview/domain/depth";
+import { countedEvaluations, depthReached } from "@/features/interview/domain/scoring";
 import {
   answerReviewSchema,
   QUESTION_KINDS,
@@ -189,7 +190,7 @@ feedback and strongerAnswer are kind, specific and plain: credit what was there 
 
 acknowledgement and followUp are read aloud to the candidate, so write plain spoken English with no markdown. ${MANNER}
 acknowledgement: one short sentence. If they didn't know, reassure them instead.
-followUp: one or two short sentences with exactly one question, never repeating one already asked and never giving away an answer. It depends on the depthScore you gave:
+followUp: one or two short sentences with exactly one question, never repeating one already asked and never giving away an answer. It depends on the lower of the depthScore and accuracyScore you gave:
 - 1: ${followUpInstruction(followUps.missing, difficulty, position)}
 - 2: ${followUpInstruction(followUps.thin, difficulty, position)}
 - 3 or more: ${followUpInstruction(followUps.good, difficulty, position)}
@@ -233,8 +234,11 @@ ${instructionFor(input)}`,
     async synthesizeReport({ position, profile, overallScore, evaluations, transcript }) {
       const ladder = depthLadder(position.round);
       const skills = [...new Set(evaluations.map((e) => e.skill))];
-      const scored = evaluations.map(
-        ({ topic, skill, difficulty, depthScore, accuracyScore, clarityScore, tradeoffsScore, feedback }) => ({
+      const counted = countedEvaluations(evaluations, position.level);
+      const scored = evaluations.map((evaluation) => {
+        const { topic, skill, difficulty, depthScore, accuracyScore, clarityScore, tradeoffsScore, feedback } =
+          evaluation;
+        return {
           topic,
           skill,
           questionDifficulty: difficulty,
@@ -243,8 +247,9 @@ ${instructionFor(input)}`,
           clarityScore,
           tradeoffsScore,
           feedback,
-        }),
-      );
+          countsTowardsScore: counted.includes(evaluation),
+        };
+      });
       const { value } = await generate({
         task: "write_report",
         schema: reportSynthesisSchema,
@@ -263,6 +268,7 @@ Per-turn evaluations: ${JSON.stringify(scored)}
 Transcript:
 ${formatTranscript(transcript)}
 
+Where countsTowardsScore is false, the question was a stretch beyond their level: never present it as a weakness.
 Write a summary of three to five sentences: how deep their knowledge of this field goes, where it is solid, the point where it thins out, and what that means for this job. Agree with the depth figures above, but describe them in words rather than numbers.
 Write two to four strengths, two to four weakAreas and three nextSteps. Each is one specific sentence tied to something that happened in this interview and to what this job needs. nextSteps are concrete things to study or practise before the real interview, must-have gaps first. If there was no real strength, say plainly what came closest.
 Choose the verdictBand that fits the score, the level and this job.`,

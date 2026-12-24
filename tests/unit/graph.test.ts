@@ -36,6 +36,15 @@ describe("interview graph", () => {
     expect(state.evaluations.map((e) => e.difficulty)).toEqual([1, 2, 3, 2, 3]);
   });
 
+  it("does not go deeper on a detailed answer that is wrong", async () => {
+    const wrong = rubric(5, { accuracyScore: 1 });
+    const { llm, asked } = fakeLlm([], {
+      evaluate: async () => ({ clarification: false, rubric: wrong, model: "fake" }),
+    });
+    await runInterviewGraph(llm, { ...context, pendingAnswers: answers(1) });
+    expect(asked.at(-1)).toEqual({ mode: "follow_up", topic: "A", difficulty: 1 });
+  });
+
   it("eases off when answers are missing, and finishes after the last topic", async () => {
     const { llm, asked } = fakeLlm([1, 1, 1, 1, 1], { planTopics: async () => TOPICS.slice(0, 2) });
     const state = await runInterviewGraph(llm, { ...context, topicCount: 2, pendingAnswers: answers(5) });

@@ -50,3 +50,9 @@ it("never lets a question beyond the level lower the score", () => {
   expect(score(poorStretch, "senior")).toMatchObject({ score: 3, depth: 2 });
   expect(score([evaluation("Go", 4, 2), evaluation("Go", 5, 3)], "mid")).toMatchObject({ score: 4.5, depth: 3 });
 });
+
+it("shows no depth for an answer that is wrong or a gap overall", () => {
+  const wrong = { ...evaluation("Go", 5), accuracyScore: 2 };
+  const thin = { ...evaluation("Go", 3), clarityScore: 1, tradeoffsScore: 1 };
+  expect([wrong, thin].map((e) => assessRoleFit(profile, [e], "mid").requirements[1].depth)).toEqual([0, 0]);
+});
