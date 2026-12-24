@@ -3,6 +3,7 @@ import { competenciesFor } from "@/features/interview/domain/scoring";
 import type { SessionView } from "@/features/interview/schemas";
 import { roleName, roundName } from "@/features/position/format";
 import { assessRoleFit } from "./roleFit";
+import { projectCoverage } from "./projects";
 import { pairTurns } from "./turns";
 
 const bullets = (items: string[]) => items.map((item) => `- ${item}`).join("\n");
@@ -19,6 +20,7 @@ export function reportToMarkdown(session: SessionView): string | null {
   if (!report) return null;
   const fit = assessRoleFit(session.roleProfile, session.evaluations, position.level);
   const ladder = depthLadder(position.round);
+  const discussed = projectCoverage(session).filter((p) => p.discussed);
   const speech = [
     report.avgWpm !== null && `${report.avgWpm} words per minute`,
     `${report.totalFillerWords} filler words`,
@@ -36,6 +38,9 @@ export function reportToMarkdown(session: SessionView): string | null {
           `| ${cell(r.skill)} | ${r.importance === "must" ? "Must have" : "Nice to have"} | ${r.status} | ${r.depth ? ladder[r.depth].label : ""} | ${r.score?.toFixed(1) ?? ""} |`,
       )
       .join("\n")}`,
+    ...(session.repos.length
+      ? [`## GitHub projects discussed\n\n${discussed.length ? bullets(discussed.map((p) => p.name)) : "None."}`]
+      : []),
     `## What worked\n\n${bullets(report.strengths)}`,
     `## What held you back\n\n${bullets(report.weakAreas)}`,
     `## What to do next\n\n${bullets(report.nextSteps)}`,

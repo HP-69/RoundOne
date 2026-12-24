@@ -21,9 +21,12 @@ type Asked = { questionId: string; endedAt: number };
 export function InterviewRoom({
   initialSession,
   voiceAvailable,
+  fellBack = false,
 }: {
   initialSession: SessionView;
   voiceAvailable: boolean;
+  /** This started as a live call. */
+  fellBack?: boolean;
 }) {
   const router = useRouter();
   const [session, setSession] = useState(initialSession);
@@ -111,7 +114,14 @@ export function InterviewRoom({
   return (
     <div className="room flex min-h-dvh flex-col bg-room text-room-text lg:h-dvh">
       <header className="flex items-center justify-between gap-4 border-b border-room-line px-5 py-4 sm:px-8">
-        <Brand />
+        <div className="flex items-center gap-4">
+          <Brand />
+          {fellBack && (
+            <span className="rounded-full border border-room-line px-3 py-1 text-sm font-semibold text-room-muted">
+              Fallback
+            </span>
+          )}
+        </div>
         {joined && (
           <div className="flex items-center gap-2">
             <button

@@ -13,9 +13,9 @@ const SECRET_TTL_SECONDS = 60;
 const PING_MS = 20_000;
 
 export function openAiEndpoint(): Endpoint {
-  const apiKey = env().OPENAI_API_KEY;
+  const { OPENAI_API_KEY: apiKey, OPENAI_BASE_URL: baseUrl = "https://api.openai.com/v1" } = env();
   if (!apiKey) throw new ConfigError("Live voice interviews need OPENAI_API_KEY in .env.");
-  return { apiKey, baseUrl: "https://api.openai.com/v1" };
+  return { apiKey, baseUrl: baseUrl.replace(/\/$/, "") };
 }
 
 /** The server's own connection to a call: it hears every event and gives the orders. */

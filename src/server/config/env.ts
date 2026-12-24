@@ -25,6 +25,11 @@ const envSchema = z.object({
   /** Turns on live speech-to-speech interviews. */
   OPENAI_API_KEY: optional,
   OPENAI_REALTIME_MODEL: optional.transform((value) => value ?? "gpt-realtime-2.1-mini"),
+  /** For a regional endpoint or a gateway. */
+  OPENAI_BASE_URL: z
+    .url()
+    .optional()
+    .or(z.literal("").transform(() => undefined)),
   /** Raises GitHub's limit from 60 to 5,000 requests an hour. Needs no scopes. */
   GITHUB_TOKEN: optional,
   /** Set to "true" only behind a proxy that appends the client address to X-Forwarded-For. */

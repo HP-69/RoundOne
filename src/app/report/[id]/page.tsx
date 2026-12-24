@@ -7,6 +7,8 @@ import { RoleFitTable } from "@/features/report/components/RoleFitTable";
 import { assessRoleFit, skillsToPractise } from "@/features/report/domain/roleFit";
 import { PracticeButton } from "@/features/history/components/PracticeButton";
 import { Brand } from "@/shared/ui/Brand";
+import { projectCoverage } from "@/features/report/domain/projects";
+import { ProjectCoverage } from "@/features/report/components/ProjectCoverage";
 import { pairTurns } from "@/features/report/domain/turns";
 import { TurnBreakdown } from "@/features/report/components/TurnBreakdown";
 import { VerdictBadge } from "@/features/report/components/VerdictBadge";
@@ -100,6 +102,8 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
         </section>
 
         <RoleFitTable fit={fit} position={session.position} />
+
+        {session.repos.length > 0 && <ProjectCoverage projects={projectCoverage(session)} />}
 
         {!session.isSample && <PracticeButton sessionId={session.id} skills={skillsToPractise(fit)} />}
 

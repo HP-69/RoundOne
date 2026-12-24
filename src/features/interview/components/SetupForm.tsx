@@ -3,8 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { startInterview } from "@/features/interview/client";
-import { DEFAULT_TOPICS, TOPIC_COUNTS, type StartRequest } from "@/features/interview/schemas";
+import { DEFAULT_TOPICS, TOPIC_COUNTS, type StartRequest, type TransportMode } from "@/features/interview/schemas";
 import { LEVELS, POSITIONS, ROUNDS, type Level, type Round } from "@/features/position/catalog";
+import { GithubProjects } from "@/features/position/components/GithubProjects";
 import { ResumeUpload } from "@/features/position/components/ResumeUpload";
 import { MAX_CONTEXT_CHARS } from "@/features/position/schemas";
 import { ChoiceCards } from "@/shared/ui/ChoiceCards";
@@ -12,7 +13,25 @@ import { TextArea, TextField } from "@/shared/ui/fields";
 
 const MINUTES_PER_TOPIC = 4;
 
-export function SetupForm() {
+type Props = { transports: Record<TransportMode, boolean>; demo: boolean };
+
+const transportOptions = ({ transports, demo }: Props) => ({
+  realtime: {
+    label: "Live conversation",
+    blurb: transports.realtime ? "OpenAI Realtime over WebRTC" : "Needs OPENAI_API_KEY",
+    disabled: !transports.realtime,
+  },
+  deepgram_stt: {
+    label: "Recorded answers",
+    blurb: transports.deepgram_stt ? "Deepgram speech to text" : "Needs DEEPGRAM_API_KEY",
+    disabled: !transports.deepgram_stt,
+  },
+  text_demo: demo
+    ? { label: "Demo mode", blurb: "Scripted questions, typed answers" }
+    : { label: "Typing", blurb: "No microphone needed" },
+});
+
+export function SetupForm({ transports, demo }: Props) {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [company, setCompany] = useState("");
@@ -21,6 +40,10 @@ export function SetupForm() {
   const [topicCount, setTopicCount] = useState<NonNullable<StartRequest["topicCount"]>>(DEFAULT_TOPICS);
   const [jobDescription, setJobDescription] = useState("");
   const [resume, setResume] = useState("");
+  const [github, setGithub] = useState("");
+  const [transportMode, setTransportMode] = useState<TransportMode>(
+    transports.realtime ? "realtime" : transports.deepgram_stt ? "deepgram_stt" : "text_demo",
+  );
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,7 +52,17 @@ export function SetupForm() {
     setStarting(true);
     setError(null);
     try {
-      const session = await startInterview({ title, company, level, round, topicCount, jobDescription, resume });
+      const session = await startInterview({
+        title,
+        company,
+        level,
+        round,
+        topicCount,
+        jobDescription,
+        resume,
+        github,
+        transportMode,
+      });
       router.push(`/interview/${session.id}`);
     } catch (e) {
       setError((e as Error).message);
@@ -62,10 +95,11 @@ export function SetupForm() {
         maxLength={MAX_CONTEXT_CHARS}
         rows={6}
       />
+      <GithubProjects value={github} onChange={setGithub} />
       <TextArea
-        label="Your resume"
+        label="Your resume or LinkedIn profile"
         optional
-        help="Lets the interviewer ask about work you've actually done. It's sent to the AI provider, so leave out contact details."
+        help="Paste or upload it, so the interviewer can ask about work you've actually done. It's sent to the AI provider, so leave out contact details."
         action={<ResumeUpload onText={setResume} />}
         value={resume}
         onChange={setResume}
@@ -98,6 +132,15 @@ export function SetupForm() {
           TOPIC_COUNTS.map((n) => [n, { label: `${n} topics`, blurb: `About ${n * MINUTES_PER_TOPIC} min` }]),
         )}
         columns="grid-cols-3"
+      />
+
+      <ChoiceCards
+        legend="How you'll talk"
+        name="transport"
+        value={transportMode}
+        onChange={setTransportMode}
+        options={transportOptions({ transports, demo })}
+        columns="grid-cols-1 sm:grid-cols-3"
       />
 
       {error && (
