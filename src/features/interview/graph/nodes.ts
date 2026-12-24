@@ -34,7 +34,7 @@ function job({ position, profile, practice, github }: InterviewStateType) {
 }
 
 /** A skipped question scores the minimum without spending a model call on it. */
-function skippedReview(topic: Topic): AnswerReview {
+export function skippedReview(topic: Topic): AnswerReview {
   return {
     clarification: false,
     model: "rule: skipped",

@@ -61,6 +61,8 @@ export function fakeLlm(depths: number[], overrides: Partial<InterviewLlm> = {})
     analyseRole: async () => PROFILE,
     planTopics: async () => TOPICS,
     evaluate: async () => ({ clarification: false, rubric: rubric(depths[turn++]), model: "fake" }),
+    gradeAnswers: async ({ answers }) =>
+      answers.map(() => ({ clarification: false, rubric: rubric(depths[turn++]), model: "fake" })),
     askQuestion: async ({ mode, topic, difficulty }) => {
       asked.push({ mode, topic: topic.title, difficulty });
       return `${mode} ${topic.title}?`;

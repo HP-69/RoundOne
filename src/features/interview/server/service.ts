@@ -78,6 +78,7 @@ export const contextOf = (row: SessionRow): CandidateContext | null =>
 export function toView(row: SessionRow): SessionView {
   // The posting and resume stay on the server; the browser never needs them back.
   const { title, company, level, round } = toPosition(row);
+  const scored = new Set(row.evaluations.map((e) => e.messageId));
   return {
     id: row.id,
     position: { title, company, level, round },
@@ -94,6 +95,7 @@ export function toView(row: SessionRow): SessionView {
     completedAt: row.completedAt?.toISOString() ?? null,
     transportMode: transportModeSchema.parse(row.transportMode),
     endedAt: row.endedAt?.toISOString() ?? null,
+    answered: row.evaluations.length + row.messages.filter((m) => m.topicIndex !== null && !scored.has(m.id)).length,
     repos: contextOf(row)?.github?.repos.map(({ name, url }) => ({ name, url })) ?? [],
     messages: row.messages.map((m) => ({
       id: m.id,
@@ -214,7 +216,7 @@ export const availableTransports = (): Record<TransportMode, boolean> => ({
 });
 
 /** An explicit choice is never swapped for another one behind the candidate's back. */
-function chooseTransport(wanted?: TransportMode): TransportMode {
+export function chooseTransport(wanted?: TransportMode): TransportMode {
   const available = availableTransports();
   if (!wanted) return available.realtime ? "realtime" : available.deepgram_stt ? "deepgram_stt" : "text_demo";
   if (!available[wanted]) {
@@ -345,8 +347,21 @@ export async function takeTurn(
     throw new ApiError(409, "Answer at least one question after your introduction before asking for a report");
   }
 
-  const view = toView(row);
   const state = await runInterviewGraph(llm, {
+    ...(await hydrate(row, visitor)),
+    pendingAnswers,
+    endRequested: request.action === "end",
+  });
+
+  const source = request.action === "answer" ? (request.speech ? "deepgram" : "manual") : null;
+  await persistTurn(row, state, pendingAnswers[0], lastMessage.sequence, source);
+  return (await getSession(row.id, visitor))!;
+}
+
+/** Everything the graph needs to carry on from where the session row left off. */
+export async function hydrate(row: SessionRow, visitor: string) {
+  const view = toView(row);
+  return {
     position: toPosition(row),
     profile: view.roleProfile,
     topicCount: row.maxTopics,
@@ -362,13 +377,7 @@ export async function takeTurn(
     transcript: transcriptOf(view),
     evaluations: view.evaluations.map((e) => evaluationSchema.parse(e)),
     telemetry: view.messages.filter((m) => m.role === "CANDIDATE"),
-    pendingAnswers,
-    endRequested: request.action === "end",
-  });
-
-  const source = request.action === "answer" ? (request.speech ? "deepgram" : "manual") : null;
-  await persistTurn(row, state, pendingAnswers[0], lastMessage.sequence, source);
-  return (await getSession(row.id, visitor))!;
+  };
 }
 
 export const transcriptOf = (view: SessionView) => view.messages.map(({ role, content }) => ({ role, content }));
@@ -472,4 +481,4 @@ async function persistTurn(
   });
 }
 
-const reportRow = (report: FinalReportData) => ({ ...report, verdictBand: BAND_TO_DB[report.verdictBand] });
+export const reportRow = (report: FinalReportData) => ({ ...report, verdictBand: BAND_TO_DB[report.verdictBand] });

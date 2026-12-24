@@ -56,7 +56,7 @@ function questionLadder({ skill, kind, question, probe }: ScriptedTopic): Record
 const clamp = (value: number) => Math.max(1, Math.min(5, Math.round(value)));
 
 export function createScriptedLlm(): InterviewLlm {
-  return {
+  const llm: InterviewLlm = {
     name: SCRIPTED_EVALUATOR,
 
     analyseRole: async (position) => readRole(position),
@@ -112,6 +112,14 @@ export function createScriptedLlm(): InterviewLlm {
       const clarification = words.length <= CLARIFICATION_MAX_WORDS && ASKS_ABOUT_QUESTION.test(answer);
       return { clarification, rubric, model: SCRIPTED_EVALUATOR, acknowledgement: "Thank you." };
     },
+
+    /** The same keyword matching as during an interview, one answer at a time. */
+    gradeAnswers: ({ answers, transcript, ...job }) =>
+      Promise.all(
+        answers.map((given) =>
+          llm.evaluate({ ...job, ...given, transcript, followUps: { missing: null, thin: null, good: null } }),
+        ),
+      ),
 
     async askQuestion({ position, practice, mode, topic, difficulty, transcript }) {
       const earlier = [
@@ -186,4 +194,5 @@ export function createScriptedLlm(): InterviewLlm {
       };
     },
   };
+  return llm;
 }
