@@ -1,16 +1,14 @@
 import { ApiError, GoogleGenAI } from "@google/genai";
 import { kindForStatus, ModelError, type StructuredModel } from "./types";
 
-const REQUEST_TIMEOUT_MS = 30_000;
-
 export function createGeminiModel({ apiKey, model }: { apiKey: string; model: string }): StructuredModel {
   const ai = new GoogleGenAI({
     apiKey,
-    httpOptions: { timeout: REQUEST_TIMEOUT_MS, retryOptions: { attempts: 2, maxDelay: 2 } },
+    httpOptions: { retryOptions: { attempts: 2, maxDelay: 2 } },
   });
   return {
     id: model,
-    async generate({ system, prompt, jsonSchema, temperature }) {
+    async generate({ system, prompt, jsonSchema, temperature, timeoutMs }) {
       try {
         const response = await ai.models.generateContent({
           model,
@@ -18,6 +16,8 @@ export function createGeminiModel({ apiKey, model }: { apiKey: string; model: st
           config: {
             systemInstruction: system,
             temperature,
+            // Covers the retry as well.
+            abortSignal: AbortSignal.timeout(timeoutMs),
             responseMimeType: "application/json",
             responseJsonSchema: jsonSchema,
           },

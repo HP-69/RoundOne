@@ -1,4 +1,4 @@
-import { depthLadder } from "@/features/interview/domain/depth";
+import { depthLadder, type Step } from "@/features/interview/domain/depth";
 import {
   answerReviewSchema,
   QUESTION_KINDS,
@@ -79,6 +79,23 @@ function describeTopic(topic: Topic, profile: RoleProfile, position: Position, d
 const avoidRepeats = ({ previousQuestions }: Practice) =>
   `\nThey were asked these last time, so ask about something different:\n${previousQuestions.map((q) => `- ${q}`).join("\n")}\n`;
 
+/** The candidate is waiting, so a stalled provider is dropped quickly in favour of the next one. */
+const INTERACTIVE_TIMEOUT_MS = 12_000;
+
+const CLARIFY =
+  "take the blame for being unclear, answer what they asked about the wording, and put the same question in simpler words, without giving away the answer or changing what is being tested.";
+
+function followUpInstruction(step: Step | null, current: Difficulty, { round }: Position): string {
+  if (!step) return "an empty string.";
+  const { label, asks } = depthLadder(round)[step.difficulty];
+  if (step.action === "go_deeper") {
+    return `a harder question on the same topic, building on something they said. ${label} depth: ${asks}.`;
+  }
+  return step.difficulty < current
+    ? `an easier way into the same topic. ${label} depth: ${asks}.`
+    : "a gentle question about the most important thing they left out, at the same depth.";
+}
+
 function instructionFor({ position, mode, difficulty, lastEvaluation, transcript }: QuestionInput): string {
   const notes = `\nNotes on their last answer, not to be revealed: ${lastEvaluation?.feedback ?? "none"}`;
   const easier = lastEvaluation && difficulty < lastEvaluation.difficulty;
@@ -88,13 +105,15 @@ function instructionFor({ position, mode, difficulty, lastEvaluation, transcript
         ? "They have just introduced themselves. Thank them, mention one relevant thing they actually said if there is one, then ask the first question. Where it fits naturally, set it in work they described."
         : `Greet them in a few words, mention the ${position.title} role, then ask the first question.`;
     case "clarify":
-      return "They asked about your last question instead of answering it. Take the blame for being unclear, answer what they asked about the wording, and put the same question in simpler words. Do not give away the answer or change what is being tested.";
+      return `They asked about your last question instead of answering it. ${CLARIFY}`;
     case "follow_up":
       return easier
         ? `They found that hard. Reassure them in a few words, then stay on this topic with an easier way in, at the depth above.${notes}`
         : `Stay on this topic. Ask one gentle question about the most important thing they left out, without giving away the answer.${notes}`;
     case "go_deeper":
       return `They handled that well. Stay on this topic and ask one harder question at the depth above, building on something they said.${notes}`;
+    case "prepare_topic":
+      return "You will say this later, once the current topic is finished. Move to this new topic in a few words, then ask the question. Don't thank them or refer to their latest answer, because you haven't heard it yet. Where it fits naturally, connect it to something from their introduction or an earlier answer.";
     case "next_topic":
       return "Briefly thank them for the last answer without judging it, then move to this new topic. Where it fits naturally, connect it to something they said earlier.";
   }
@@ -145,11 +164,12 @@ Plan exactly ${topicCount} topics, ordered from approachable to demanding.
       return value.topics;
     },
 
-    async evaluate({ position, profile, topic, difficulty, question, answer, transcript }) {
+    async evaluate({ position, profile, topic, difficulty, question, answer, transcript, followUps }) {
       const { value, model } = await generate({
         task: "evaluate_answer",
         schema: answerReviewSchema,
         temperature: 0.1,
+        timeoutMs: INTERACTIVE_TIMEOUT_MS,
         system: `You are a careful, fair interviewer scoring one spoken answer for a specific job. ${UNTRUSTED_NOTE}
 Score each dimension from 1 to 5 against what this question asks at its depth, for someone at this level:
 1 = missing or wrong, 2 = superficial, 3 = acceptable at level, 4 = strong with specifics, 5 = exceptional.
@@ -165,14 +185,28 @@ Question: ${question}
 ${answer}
 </candidate_answer>
 evidenceQuote must be copied character for character from the answer: the one span that best justifies your depth score, at most 40 words.
-feedback and strongerAnswer are kind, specific and plain: credit what was there first, then the one thing that would help most.`,
+feedback and strongerAnswer are kind, specific and plain: credit what was there first, then the one thing that would help most.
+
+acknowledgement and followUp are read aloud to the candidate, so write plain spoken English with no markdown. ${MANNER}
+acknowledgement: one short sentence. If they didn't know, reassure them instead.
+followUp: one or two short sentences with exactly one question, never repeating one already asked and never giving away an answer. It depends on the depthScore you gave:
+- 1: ${followUpInstruction(followUps.missing, difficulty, position)}
+- 2: ${followUpInstruction(followUps.thin, difficulty, position)}
+- 3 or more: ${followUpInstruction(followUps.good, difficulty, position)}
+If kind is clarification, ignore the scores: ${CLARIFY}`,
         check: ({ kind, evidenceQuote }) =>
           kind === "clarification" || evidenceQuote === "" || locateQuote(answer, evidenceQuote)
             ? null
             : "evidenceQuote does not appear in the answer. Copy a contiguous span exactly, or use an empty string.",
       });
-      const { kind, ...rubric } = value;
-      return { clarification: kind === "clarification", rubric, model };
+      const { kind, acknowledgement, followUp, ...rubric } = value;
+      return {
+        clarification: kind === "clarification",
+        rubric,
+        model,
+        acknowledgement: toSpeakable(acknowledgement),
+        followUp: toSpeakable(followUp),
+      };
     },
 
     async askQuestion(input) {
@@ -181,6 +215,7 @@ feedback and strongerAnswer are kind, specific and plain: credit what was there 
         task: "ask_question",
         schema: questionSchema,
         temperature: 0.7,
+        timeoutMs: INTERACTIVE_TIMEOUT_MS,
         system: `You are interviewing someone for this position: ${jobTitle(position)}. Your words are read aloud by text to speech.
 ${MANNER}
 Speak one to three short sentences and ask exactly one question. Set it in the work this job involves. Plain spoken English: no markdown, lists, code, emoji or symbols.
