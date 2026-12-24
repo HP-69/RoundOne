@@ -3,6 +3,8 @@ import { locateQuote } from "@/shared/lib/evidence";
 import { toSpeakable } from "@/features/interview/llm/aiInterviewer";
 import { bandForScore, decideNextAction, reconcileBand } from "@/features/interview/domain/scoring";
 import { aggregateSpeech, countFillerWords, countWords, wordsPerMinute } from "@/features/interview/domain/telemetry";
+import { startingDifficulty } from "@/features/interview/domain/depth";
+import type { Difficulty } from "@/features/interview/schemas";
 import { answer } from "./fixtures";
 
 describe("filler words", () => {
@@ -44,16 +46,37 @@ describe("speech metrics", () => {
 });
 
 describe("routing and bands", () => {
-  const base = { depthScore: 2, followUpCount: 0, topicIndex: 0, topicCount: 5 };
+  const at = (...asked: [Difficulty, number][]) =>
+    asked.map(([difficulty, depthScore]) => ({ difficulty, depthScore }));
   it.each([
-    [base, "follow_up"],
-    [{ ...base, followUpCount: 1 }, "follow_up"],
-    [{ ...base, followUpCount: 2 }, "next_topic"],
-    [{ ...base, depthScore: 3 }, "next_topic"],
-    [{ ...base, topicIndex: 4 }, "follow_up"],
-    [{ ...base, topicIndex: 4, followUpCount: 2 }, "finish"],
-    [{ ...base, topicIndex: 4, depthScore: 5 }, "finish"],
-  ])("%o -> %s", (input, expected) => expect(decideNextAction(input)).toBe(expected));
+    ["a good answer earns a harder question", at([1, 3]), "go_deeper", 2],
+    ["and another", at([1, 4], [2, 3]), "go_deeper", 3],
+    ["until the top", at([2, 4], [3, 5]), "next_topic", undefined],
+    ["a thin answer gets a second chance", at([2, 2]), "follow_up", 2],
+    ["which can still lead on", at([2, 2], [2, 4]), "go_deeper", 3],
+    ["a second thin answer eases off", at([2, 2], [2, 2]), "follow_up", 1],
+    ["a missing answer eases off at once", at([2, 1]), "follow_up", 1],
+    ["a level already missed is not asked again", at([2, 1], [1, 4]), "next_topic", undefined],
+    ["a level already passed is not asked again", at([1, 4], [2, 1]), "follow_up", 2],
+    ["the basics get a second chance too", at([1, 1]), "follow_up", 1],
+    ["but only one", at([1, 1], [1, 2]), "next_topic", undefined],
+    ["two follow-ups is the limit", at([2, 1], [1, 1], [1, 2]), "next_topic", undefined],
+  ] as const)("%s", (_, asked, action, difficulty) => {
+    const decision = decideNextAction({ asked: [...asked], topicIndex: 0, topicCount: 5 });
+    expect(decision).toEqual(difficulty ? { action, difficulty } : { action });
+  });
+
+  it("finishes after the last topic, and never probes a skipped question", () => {
+    const last = { topicIndex: 4, topicCount: 5 };
+    expect(decideNextAction({ ...last, asked: at([2, 2]) }).action).toBe("follow_up");
+    expect(decideNextAction({ ...last, asked: at([3, 5]) }).action).toBe("finish");
+    expect(decideNextAction({ ...last, asked: at([2, 1]), skipped: true }).action).toBe("finish");
+  });
+
+  it("starts everyone on the basics, and juniors on every topic", () => {
+    expect([0, 1].map((i) => startingDifficulty("senior", i))).toEqual([1, 2]);
+    expect([0, 1].map((i) => startingDifficulty("junior", i))).toEqual([1, 1]);
+  });
 
   it("lets the model move the band by one step at most", () => {
     expect(bandForScore(1.5)).toBe("No Hire");

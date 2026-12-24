@@ -23,7 +23,9 @@ const input = (extra = {}) =>
     jobDescription: POSTING,
     ...extra,
   });
-const start = (visitor: string) => startInterview(input(), visitor, llm);
+const introduce = (visitor: string) => startInterview(input(), visitor, llm);
+/** An interview that has reached its first scored question. */
+const start = async (visitor: string) => skip(await introduce(visitor), visitor);
 const questionId = (session: SessionView) => session.messages.at(-1)!.id;
 const skip = (session: SessionView, visitor: string) =>
   takeTurn({ action: "skip", sessionId: session.id, questionId: questionId(session) }, visitor, llm);
@@ -45,6 +47,26 @@ describe("interview service", () => {
     expect(JSON.stringify(session)).not.toContain("jobDescription");
   });
 
+  it("hears the introduction and rewords a question without scoring either", async () => {
+    const visitor = randomUUID();
+    const reply = (session: SessionView, answer: string) =>
+      takeTurn({ action: "answer", sessionId: session.id, questionId: questionId(session), answer }, visitor, llm);
+    const opened = await introduce(visitor);
+    expect(opened).toMatchObject({ introduced: false, difficulty: 1 });
+    await expect(takeTurn({ action: "end", sessionId: opened.id }, visitor, llm)).rejects.toMatchObject({
+      status: 409,
+    });
+
+    const first = await reply(opened, "I build payment systems.");
+    const reworded = await reply(first, "What do you mean by that?");
+    expect(reworded).toMatchObject({ introduced: true, evaluations: [], topicIndex: 0, followUpCount: 0 });
+    expect(questionId(reworded)).not.toBe(questionId(first));
+
+    const probed = await reply(reworded, "Vague.");
+    expect(probed.evaluations).toHaveLength(1);
+    expect(probed.evaluations[0].messageId).toBe(probed.messages[5].id);
+  });
+
   it("records speech figures and only accepts one of two simultaneous answers", async () => {
     const visitor = randomUUID();
     const session = await start(visitor);
@@ -64,7 +86,7 @@ describe("interview service", () => {
     expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
     const saved = (await getSession(session.id, visitor))!;
     expect(saved.evaluations).toHaveLength(1);
-    expect(saved.messages[1]).toMatchObject({
+    expect(saved.messages[3]).toMatchObject({
       wordCount: 5,
       fillerWordCount: 1,
       durationMs: 3000,

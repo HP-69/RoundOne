@@ -7,6 +7,12 @@ export const TOPIC_COUNTS = [3, 5, 7] as const;
 export const DEFAULT_TOPICS = 5;
 export const MAX_TOPICS = 7;
 export const MAX_FOLLOW_UPS = 2;
+/** How often one question may be reworded before the reply is scored as an answer. */
+export const MAX_CLARIFICATIONS = 2;
+
+/** 1 = foundations, 2 = applied, 3 = advanced. See domain/depth.ts. */
+export const difficultySchema = z.union([z.literal(1), z.literal(2), z.literal(3)]);
+export type Difficulty = z.infer<typeof difficultySchema>;
 
 /* ---------- Graph and LLM outputs ---------- */
 
@@ -28,7 +34,12 @@ export const topicSchema = z.object({
     .max(60)
     .describe("The requirement this tests, copied exactly from the requirements list"),
   kind: z.enum(Object.keys(QUESTION_KINDS) as [QuestionKind, ...QuestionKind[]]),
-  focus: z.string().trim().min(1).max(400).describe("What a strong answer at this level should cover"),
+  focus: z
+    .string()
+    .trim()
+    .min(1)
+    .max(400)
+    .describe("What someone strong would cover, from the basics to the advanced points"),
   reason: z.string().trim().min(1).max(240).describe("One sentence on why someone hiring for this job would ask it"),
 });
 export type Topic = z.infer<typeof topicSchema>;
@@ -37,14 +48,15 @@ export const topicPlanSchema = (count: number) => z.object({ topics: z.array(top
 
 const score = z.number().int().min(1).max(5);
 export const rubricSchema = z.object({
-  depthScore: score.describe("Technical depth: mechanisms and specifics, not just names"),
-  accuracyScore: score.describe("Technical correctness of the claims made"),
-  clarityScore: score.describe("Structure and ease of following the spoken answer"),
-  tradeoffsScore: score.describe("Alternatives, costs and limits considered"),
+  // Evidence comes first so that the scores rest on it.
   evidenceQuote: z
     .string()
     .max(600)
     .describe("Exact contiguous span copied verbatim from the answer, or an empty string if nothing is worth citing"),
+  depthScore: score.describe("Technical depth: mechanisms and specifics, not just names"),
+  accuracyScore: score.describe("Technical correctness of the claims made"),
+  clarityScore: score.describe("Structure and ease of following the spoken answer"),
+  tradeoffsScore: score.describe("Alternatives, costs and limits considered"),
   feedback: z
     .string()
     .trim()
@@ -60,13 +72,26 @@ export const rubricSchema = z.object({
 });
 export type Rubric = z.infer<typeof rubricSchema>;
 
-export const nextActionSchema = z.enum(["follow_up", "next_topic", "finish"]);
+/** What a model returns for one reply. The kind comes first, so it is decided before any score. */
+export const answerReviewSchema = z.object({
+  kind: z
+    .enum(["answer", "clarification"])
+    .describe(
+      "clarification only if they ask the interviewer to repeat, reword or explain the question and attempt no answer. Not knowing is an answer",
+    ),
+  ...rubricSchema.shape,
+});
+
+/** follow_up stays at the same depth or eases off; go_deeper asks something harder on the same topic. */
+export const nextActionSchema = z.enum(["follow_up", "go_deeper", "next_topic", "finish"]);
 export type NextAction = z.infer<typeof nextActionSchema>;
 
 export const evaluationSchema = rubricSchema.extend({
   topic: z.string(),
   skill: z.string(),
   evaluatedBy: z.string(),
+  /** How hard the question was. */
+  difficulty: difficultySchema,
   nextAction: nextActionSchema,
 });
 export type Evaluation = z.infer<typeof evaluationSchema>;
@@ -157,6 +182,9 @@ export type SessionView = {
   topics: Topic[];
   topicIndex: number;
   followUpCount: number;
+  difficulty: Difficulty;
+  /** False while the candidate is still introducing themselves, which is not scored. */
+  introduced: boolean;
   createdAt: string;
   completedAt: string | null;
   messages: MessageView[];

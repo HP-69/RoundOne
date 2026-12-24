@@ -1,4 +1,4 @@
-import type { Evaluation, ReportSynthesis, Rubric, Topic } from "@/features/interview/schemas";
+import type { Difficulty, Evaluation, ReportSynthesis, Rubric, Topic } from "@/features/interview/schemas";
 import type { Position, RoleProfile } from "@/features/position/schemas";
 
 export type TranscriptLine = { role: "AI" | "CANDIDATE"; content: string };
@@ -16,14 +16,31 @@ type JobContext = { position: Position; profile: RoleProfile; practice: Practice
 export type PlanInput = JobContext & { topicCount: number };
 
 export type QuestionInput = JobContext & {
-  mode: "opening" | "follow_up" | "next_topic";
+  /** opening = the first scored question. clarify = reword the last question. */
+  mode: "opening" | "clarify" | "follow_up" | "go_deeper" | "next_topic";
+  difficulty: Difficulty;
   topic: Topic;
   /** The evaluation that triggered this question; absent for the opening. */
   lastEvaluation: Evaluation | null;
   transcript: TranscriptLine[];
 };
 
-export type EvaluateInput = JobContext & { topic: Topic; question: string; answer: string };
+export type EvaluateInput = JobContext & {
+  topic: Topic;
+  difficulty: Difficulty;
+  question: string;
+  answer: string;
+  /** What was said before this question. */
+  transcript: TranscriptLine[];
+};
+
+export type AnswerReview = {
+  /** They asked about the question instead of answering it, so the rubric means nothing. */
+  clarification: boolean;
+  rubric: Rubric;
+  /** The model that did the scoring, since failover can change it between turns. */
+  model: string;
+};
 
 export type ReportInput = JobContext & {
   overallScore: number;
@@ -37,8 +54,7 @@ export interface InterviewLlm {
   readonly name: string;
   analyseRole(position: Position): Promise<RoleProfile>;
   planTopics(input: PlanInput): Promise<Topic[]>;
-  /** Also names the model that did the scoring, since failover can change it between turns. */
-  evaluate(input: EvaluateInput): Promise<{ rubric: Rubric; model: string }>;
+  evaluate(input: EvaluateInput): Promise<AnswerReview>;
   askQuestion(input: QuestionInput): Promise<string>;
   synthesizeReport(input: ReportInput): Promise<ReportSynthesis>;
 }
