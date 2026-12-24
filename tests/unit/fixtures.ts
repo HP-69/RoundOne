@@ -31,7 +31,13 @@ export const PROFILE: RoleProfile = {
   ],
 };
 
-export const SYNTHESIS: ReportSynthesis = { verdictBand: "Hire", strengths: ["s"], weakAreas: ["w"], nextSteps: ["n"] };
+export const SYNTHESIS: ReportSynthesis = {
+  summary: "sum",
+  verdictBand: "Hire",
+  strengths: ["s"],
+  weakAreas: ["w"],
+  nextSteps: ["n"],
+};
 
 export function rubric(depthScore: number, overrides: Partial<Rubric> = {}): Rubric {
   return {

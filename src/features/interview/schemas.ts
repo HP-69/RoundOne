@@ -124,6 +124,8 @@ export type VerdictBand = z.infer<typeof verdictBandSchema>;
 
 const bullets = z.array(z.string().trim().min(1).max(500)).min(1).max(5);
 export const reportSynthesisSchema = z.object({
+  /** Empty on reports written before summaries existed. */
+  summary: z.string().trim().max(1500).describe("Three to five sentences on how deep their knowledge goes"),
   verdictBand: verdictBandSchema,
   strengths: bullets,
   weakAreas: bullets,

@@ -1,3 +1,5 @@
+import { depthLadder, expectedDepth } from "@/features/interview/domain/depth";
+import type { Position } from "@/features/position/schemas";
 import type { FitStatus, RoleFit } from "@/features/report/domain/roleFit";
 
 const STATUS: Record<FitStatus, { label: string; className: string }> = {
@@ -7,7 +9,11 @@ const STATUS: Record<FitStatus, { label: string; className: string }> = {
   untested: { label: "Not tested", className: "bg-line text-muted" },
 };
 
-export function RoleFitTable({ fit }: { fit: RoleFit }) {
+type Props = { fit: RoleFit; position: Pick<Position, "level" | "round"> };
+
+export function RoleFitTable({ fit, position }: Props) {
+  const ladder = depthLadder(position.round);
+  const expected = ladder[expectedDepth(position.level)].label.toLowerCase();
   const { total, tested, strong } = fit.mustHaves;
   return (
     <section aria-labelledby="fit">
@@ -15,13 +21,14 @@ export function RoleFitTable({ fit }: { fit: RoleFit }) {
         How you measure up to the job
       </h2>
       <p className="mt-2 mb-6 text-muted">
-        Strong on {strong} of {total} must-haves. {tested < total && `${total - tested} not reached in this interview.`}
+        Strong on {strong} of {total} must-haves. {tested < total && `${total - tested} not reached in this interview.`}{" "}
+        Depth is the hardest kind of question you answered well. At your level, aim for {expected}.
       </p>
       <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
         {fit.requirements.map((r) => (
           <li
             key={r.skill}
-            className="grid gap-x-6 gap-y-2 px-5 py-4 sm:grid-cols-[1fr_auto_4rem] sm:items-center sm:px-7"
+            className="grid gap-x-6 gap-y-2 px-5 py-4 sm:grid-cols-[1fr_6rem_7rem_4rem] sm:items-center sm:px-7"
           >
             <div>
               <p className="font-semibold">
@@ -32,6 +39,7 @@ export function RoleFitTable({ fit }: { fit: RoleFit }) {
               </p>
               {r.jobQuote && <p className="mt-0.5 text-sm leading-relaxed text-muted">“{r.jobQuote}”</p>}
             </div>
+            <Depth reached={r.depth} label={r.depth ? ladder[r.depth].label : "None yet"} />
             <span
               className={`justify-self-start rounded-full px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap ${STATUS[r.status].className}`}
             >
@@ -44,5 +52,23 @@ export function RoleFitTable({ fit }: { fit: RoleFit }) {
         ))}
       </ul>
     </section>
+  );
+}
+
+function Depth({ reached, label }: { reached: number | null; label: string }) {
+  // Keeps the column in place when there is nothing to show.
+  if (reached === null) return <span className="hidden sm:block" />;
+  return (
+    <span className="text-sm">
+      <span className="flex gap-0.5" aria-hidden="true">
+        {[1, 2, 3].map((n) => (
+          <span key={n} className={`h-1.5 w-6 rounded-full ${n <= reached ? "bg-pine" : "bg-line"}`} />
+        ))}
+      </span>
+      <span className="mt-1 block">
+        <span className="sr-only">Depth: </span>
+        {label}
+      </span>
+    </span>
   );
 }

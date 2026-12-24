@@ -1,6 +1,7 @@
 import type { InterviewLlm } from "@/features/interview/llm/port";
 import { bandForScore, COMPETENCIES, competencyAverages, overallScore } from "@/features/interview/domain/scoring";
 import { countFillerWords, tokenize } from "@/features/interview/domain/telemetry";
+import { depthLadder, depthReached, expectedDepth } from "@/features/interview/domain/depth";
 import { SCRIPTED_EVALUATOR, type Difficulty } from "@/features/interview/schemas";
 import { scriptedTopic, type ScriptedTopic } from "./bank";
 import { readRole } from "./roleReader";
@@ -141,7 +142,23 @@ export function createScriptedLlm(): InterviewLlm {
         .sort((a, b) => b.average - a.average);
       const [top, bottom] = [topics[0], topics[topics.length - 1]];
       const [best, worst] = [ranked[0], ranked[ranked.length - 1]];
+      const ladder = depthLadder(position.round);
+      const depths = [...new Set(evaluations.map((e) => e.skill))].map((skill) => ({
+        skill,
+        depth: depthReached(evaluations.filter((e) => e.skill === skill)),
+      }));
+      const solid = depths.filter((d) => d.depth >= expectedDepth(position.level)).map((d) => d.skill);
+      const deepest = depths.reduce((a, b) => (b.depth > a.depth ? b : a));
       return {
+        summary: [
+          solid.length
+            ? `You reached the depth expected at this level on ${solid.length} of the ${depths.length} skills covered: ${solid.join(", ")}.`
+            : "None of the skills we covered reached the depth expected at this level yet.",
+          deepest.depth
+            ? `Your deepest answers were on ${deepest.skill}, at the ${ladder[deepest.depth].label.toLowerCase()} level.`
+            : "The basics are the best place to start.",
+          "This is one short practice interview, so take it as a guide to what to work on.",
+        ].join(" "),
         verdictBand: bandForScore(score),
         strengths: [
           `${best.label} was your most consistent dimension, averaging ${averages[best.key]} out of 5.`,

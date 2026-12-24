@@ -1,4 +1,4 @@
-import { depthLadder, type Step } from "@/features/interview/domain/depth";
+import { depthLadder, depthReached, expectedDepth, type Step } from "@/features/interview/domain/depth";
 import {
   answerReviewSchema,
   QUESTION_KINDS,
@@ -231,10 +231,13 @@ ${instructionFor(input)}`,
     },
 
     async synthesizeReport({ position, profile, overallScore, evaluations, transcript }) {
+      const ladder = depthLadder(position.round);
+      const skills = [...new Set(evaluations.map((e) => e.skill))];
       const scored = evaluations.map(
-        ({ topic, skill, depthScore, accuracyScore, clarityScore, tradeoffsScore, feedback }) => ({
+        ({ topic, skill, difficulty, depthScore, accuracyScore, clarityScore, tradeoffsScore, feedback }) => ({
           topic,
           skill,
+          questionDifficulty: difficulty,
           depthScore,
           accuracyScore,
           clarityScore,
@@ -246,17 +249,21 @@ ${instructionFor(input)}`,
         task: "write_report",
         schema: reportSynthesisSchema,
         temperature: 0.3,
-        system: `You write the closing assessment of a mock interview for a specific job, for the candidate to learn from. ${UNTRUSTED_NOTE}`,
+        system: `You write the closing assessment of a mock interview for a specific job, for the candidate to learn from. ${UNTRUSTED_NOTE}
+Be humble, kind and honest. This is one short practice interview and you may have misread some of it, so describe what the answers showed, not what the person is. Never claim something they were not asked about is missing. Address them as "you", in plain words.`,
         prompt: `${describe(position)}
 What the job requires:
 ${listRequirements(profile)}
 
 Overall score, already computed: ${overallScore} out of 5.
+Depth reached per skill, already computed (0 = none shown, ${([1, 2, 3] as const).map((d) => `${d} = ${ladder[d].label}`).join(", ")}). Someone at this level is expected to reach ${expectedDepth(position.level)}:
+${skills.map((skill) => `- ${skill}: ${depthReached(evaluations.filter((e) => e.skill === skill))}`).join("\n")}
 Per-turn evaluations: ${JSON.stringify(scored)}
 
 Transcript:
 ${formatTranscript(transcript)}
 
+Write a summary of three to five sentences: how deep their knowledge of this field goes, where it is solid, the point where it thins out, and what that means for this job. Agree with the depth figures above, but describe them in words rather than numbers.
 Write two to four strengths, two to four weakAreas and three nextSteps. Each is one specific sentence tied to something that happened in this interview and to what this job needs. nextSteps are concrete things to study or practise before the real interview, must-have gaps first. If there was no real strength, say plainly what came closest.
 Choose the verdictBand that fits the score, the level and this job.`,
       });
