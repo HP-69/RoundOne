@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { levelSchema, roleProfileSchema, roundSchema, type Position } from "@/features/position/schemas";
 import type { Prisma } from "@/generated/prisma/client";
+import { prepareQuestion } from "@/features/interview/graph/prepare";
 import { runInterviewGraph } from "@/features/interview/graph/interviewGraph";
 import type { CandidateAnswer, InterviewStateType } from "@/features/interview/graph/state";
+import { log } from "@/server/observability/logger";
 import { db } from "@/server/db/client";
 import { ApiError } from "@/server/http/apiError";
 import { assessRoleFit, skillsToPractise } from "@/features/report/domain/roleFit";
@@ -11,6 +13,7 @@ import { getInterviewer } from "@/features/interview/llm";
 import {
   difficultySchema,
   evaluationSchema,
+  preparedQuestionSchema,
   topicSchema,
   type FinalReportData,
   type SessionView,
@@ -277,19 +280,19 @@ export async function takeTurn(
   }
 
   const view = toView(row);
-  const original = row.practiceOfId ? await findOwned(row.practiceOfId, visitor) : null;
   const state = await runInterviewGraph(llm, {
     position: toPosition(row),
     profile: view.roleProfile,
     topicCount: row.maxTopics,
-    practice: original && practiceFrom(original),
+    practice: await practiceOf(row, visitor),
     topics: view.topics,
     topicIndex: row.topicIndex,
     followUpCount: row.followUpCount,
     difficulty: view.difficulty,
     clarifications: row.clarifications,
     introduced: row.introduced,
-    transcript: view.messages.map(({ role, content }) => ({ role, content })),
+    prepared: preparedQuestionSchema.nullable().parse(row.preparedQuestion),
+    transcript: transcriptOf(view),
     evaluations: view.evaluations.map((e) => evaluationSchema.parse(e)),
     telemetry: view.messages.filter((m) => m.role === "CANDIDATE"),
     pendingAnswers,
@@ -298,6 +301,50 @@ export async function takeTurn(
 
   await persistTurn(row, state, pendingAnswers[0], lastMessage.sequence);
   return (await getSession(row.id, visitor))!;
+}
+
+const transcriptOf = (view: SessionView) => view.messages.map(({ role, content }) => ({ role, content }));
+
+async function practiceOf(row: SessionRow, visitor: string): Promise<Practice | null> {
+  const original = row.practiceOfId ? await findOwned(row.practiceOfId, visitor) : null;
+  return original && practiceFrom(original);
+}
+
+/**
+ * Writes the next topic's question while the candidate is answering, so that moving on needs no extra wait.
+ * Only an optimisation: if it fails or comes too late, takeTurn asks the model as usual.
+ */
+export async function prepareNextQuestion(
+  id: string,
+  visitor: string,
+  llm: InterviewLlm = getInterviewer(),
+): Promise<void> {
+  try {
+    const row = await findOwned(id, visitor);
+    // Before the introduction there is nothing to build on yet.
+    if (!row || row.status === "COMPLETED" || !row.introduced) return;
+    const ready = preparedQuestionSchema.nullable().parse(row.preparedQuestion);
+    if (ready?.topicIndex === row.topicIndex + 1) return;
+
+    const view = toView(row);
+    const prepared = await prepareQuestion(llm, {
+      position: toPosition(row),
+      profile: view.roleProfile,
+      practice: await practiceOf(row, visitor),
+      topics: view.topics,
+      topicIndex: row.topicIndex,
+      lastEvaluation: null,
+      transcript: transcriptOf(view),
+    });
+    if (!prepared) return;
+    // Matches nothing if the interview has already moved on without it.
+    await db().interviewSession.updateMany({
+      where: { id, topicIndex: row.topicIndex, status: "IN_PROGRESS" },
+      data: { preparedQuestion: prepared },
+    });
+  } catch (error) {
+    log.warn("interview.prepare_failed", { error });
+  }
 }
 
 /** Nothing is written until the whole graph step has succeeded, so a failed turn can simply be retried. */

@@ -102,7 +102,7 @@ export function createScriptedLlm(): InterviewLlm {
         strongerAnswer: `A strong answer covers ${focus.charAt(0).toLowerCase()}${focus.slice(1)}. Expect to mention ${keywords.slice(0, 4).join(", ")}.`,
       };
       const clarification = words.length <= CLARIFICATION_MAX_WORDS && ASKS_ABOUT_QUESTION.test(answer);
-      return { clarification, rubric, model: SCRIPTED_EVALUATOR };
+      return { clarification, rubric, model: SCRIPTED_EVALUATOR, acknowledgement: "Thank you." };
     },
 
     async askQuestion({ position, practice, mode, topic, difficulty, transcript }) {
@@ -126,6 +126,8 @@ export function createScriptedLlm(): InterviewLlm {
           return `Thank you. Let's stay on that a little longer. ${fresh([...CONCRETE, ...ladder[difficulty]])}`;
         case "go_deeper":
           return `Thank you, that helps. I'd like to go a little deeper. ${question}`;
+        case "prepare_topic":
+          return `Let's move on to ${topic.skill}. ${question}`;
         case "next_topic":
           return `Thank you. Let's move on to ${topic.skill}. ${question}`;
       }
