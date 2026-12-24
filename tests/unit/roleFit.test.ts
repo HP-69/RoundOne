@@ -7,6 +7,7 @@ const evaluation = (skill: string, score: number): Evaluation => ({
   topic: skill,
   skill,
   nextAction: "next_topic",
+  difficulty: 2,
   evaluatedBy: "fake",
   evidenceQuote: "",
   feedback: "f",

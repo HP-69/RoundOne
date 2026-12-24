@@ -19,6 +19,7 @@ enum MessageRole {
 
 enum NextAction {
   follow_up
+  go_deeper
   next_topic
   finish
 }
@@ -54,6 +55,12 @@ model InterviewSession {
   currentTopic   String
   topicIndex     Int           @default(0)
   followUpCount  Int           @default(0)
+  /// How hard the current question is: 1 foundations, 2 applied, 3 advanced.
+  difficulty     Int           @default(2)
+  /// How many times the current question has been reworded on request.
+  clarifications Int           @default(0)
+  /// False while the candidate is answering the opening "tell me about yourself".
+  introduced     Boolean       @default(true)
   maxTopics      Int           @default(5)
   /// Optimistic lock: bumped once per accepted turn so concurrent submits cannot both win.
   version        Int           @default(0)
@@ -110,6 +117,8 @@ model TurnEvaluation {
   strongerAnswer String     @default("")
   /// The model that scored this answer; failover can change it mid-interview.
   evaluatedBy    String     @default("")
+  /// How hard the question was: 1 foundations, 2 applied, 3 advanced.
+  difficulty     Int        @default(2)
   nextAction     NextAction
   createdAt      DateTime   @default(now())
 

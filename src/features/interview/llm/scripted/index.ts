@@ -1,8 +1,8 @@
 import type { InterviewLlm } from "@/features/interview/llm/port";
 import { bandForScore, COMPETENCIES, competencyAverages, overallScore } from "@/features/interview/domain/scoring";
 import { countFillerWords, tokenize } from "@/features/interview/domain/telemetry";
-import { SCRIPTED_EVALUATOR } from "@/features/interview/schemas";
-import { scriptedTopic } from "./bank";
+import { SCRIPTED_EVALUATOR, type Difficulty } from "@/features/interview/schemas";
+import { scriptedTopic, type ScriptedTopic } from "./bank";
 import { readRole } from "./roleReader";
 
 /**
@@ -12,6 +12,38 @@ import { readRole } from "./roleReader";
 
 const TRADEOFF_WORDS =
   /\b(trade-?offs?|however|depends|whereas|downside|cost|instead|alternatively|but|although|versus)\b/gi;
+
+/** Short requests about the question itself. "I'm not sure" is an answer. */
+const ASKS_ABOUT_QUESTION =
+  /\b(repeat (that|the question)|say that again|rephrase|reword|clarify|what do you mean|(don't|do not|didn't) understand (the|your) question)\b/i;
+const CLARIFICATION_MAX_WORDS = 25;
+
+const CONCRETE = [
+  "Could you give me one concrete example, and tell me what could go wrong with it?",
+  "What part of that would you look at first, and why?",
+];
+
+/** Two ways to ask at each depth, so that practice and rewording don't repeat a question. */
+function questionLadder({ skill, kind, question, probe }: ScriptedTopic): Record<Difficulty, string[]> {
+  if (kind === "experience") {
+    return {
+      1: [question, `Can you think of another situation at work that shows ${skill.toLowerCase()}?`],
+      2: [probe, "What was the hardest part for you personally, and why did you handle it that way?"],
+      3: [
+        "Looking back, what came of it, and what would you do differently now?",
+        "What did it teach you that you would bring to this job?",
+      ],
+    };
+  }
+  return {
+    1: [
+      `In your own words, what is ${skill} about, and why does it matter in this kind of work?`,
+      `If a new teammate had never come across ${skill}, how would you explain the main idea to them?`,
+    ],
+    2: [question, `Tell me how you would use ${skill} on a real project in this job, step by step.`],
+    3: [probe, `When would you choose not to use what you know about ${skill}, and what would you do instead?`],
+  };
+}
 
 const clamp = (value: number) => Math.max(1, Math.min(5, Math.round(value)));
 
@@ -69,25 +101,34 @@ export function createScriptedLlm(): InterviewLlm {
           : `This stayed general. Name the mechanism involved, for example ${missing.join(" or ")}, and explain how it works.`,
         strongerAnswer: `A strong answer covers ${focus.charAt(0).toLowerCase()}${focus.slice(1)}. Expect to mention ${keywords.slice(0, 4).join(", ")}.`,
       };
-      return { rubric, model: SCRIPTED_EVALUATOR };
+      const clarification = words.length <= CLARIFICATION_MAX_WORDS && ASKS_ABOUT_QUESTION.test(answer);
+      return { clarification, rubric, model: SCRIPTED_EVALUATOR };
     },
 
-    async askQuestion({ position, practice, mode, topic, transcript }) {
-      const { question, probe } = scriptedTopic(topic.skill);
+    async askQuestion({ position, practice, mode, topic, difficulty, transcript }) {
       const earlier = [
         ...(practice?.previousQuestions ?? []),
         ...transcript.filter((l) => l.role === "AI").map((l) => l.content),
       ];
-      const asked = (text: string) => earlier.some((q) => q.includes(text));
-      const anotherAngle = `When would you choose not to use what you know about ${topic.skill}, and what would you do instead?`;
-      if (mode === "follow_up" && !asked(probe)) return `Let's stay on that a little longer. ${probe}`;
-      if (mode === "follow_up")
-        return "Can you make that concrete? Give me one real example, and tell me what could go wrong with it.";
-      if (mode === "opening")
-        return `Hi, thanks for joining me to talk about the ${position.title} role. Let's start with ${topic.skill}. ${asked(question) ? anotherAngle : question}`;
-      // More topics than requirements: come back to the skill from another angle.
-      if (asked(question)) return `Let's go back to ${topic.skill}. ${anotherAngle}`;
-      return `Thanks. Let's move on to ${topic.skill}. ${question}`;
+      const fresh = (options: string[]) =>
+        options.find((text) => !earlier.some((q) => q.includes(text))) ?? options[options.length - 1];
+      const ladder = questionLadder(scriptedTopic(topic.skill));
+      const question = fresh(ladder[difficulty]);
+
+      switch (mode) {
+        case "opening":
+          return transcript.length
+            ? `Thank you, that's helpful to know. Let's start with ${topic.skill}. ${question}`
+            : `Hi, thanks for joining me again to talk about the ${position.title} role. Let's start with ${topic.skill}. ${question}`;
+        case "clarify":
+          return `Of course, sorry that wasn't clear. Let me put it another way. ${question}`;
+        case "follow_up":
+          return `Thank you. Let's stay on that a little longer. ${fresh([...CONCRETE, ...ladder[difficulty]])}`;
+        case "go_deeper":
+          return `Thank you, that helps. I'd like to go a little deeper. ${question}`;
+        case "next_topic":
+          return `Thank you. Let's move on to ${topic.skill}. ${question}`;
+      }
     },
 
     async synthesizeReport({ position, overallScore: score, evaluations }) {

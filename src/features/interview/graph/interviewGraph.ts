@@ -1,25 +1,27 @@
 import { END, START, StateGraph } from "@langchain/langgraph";
 import type { InterviewLlm } from "@/features/interview/llm/port";
-import { DEFAULT_TOPICS, MAX_FOLLOW_UPS, MAX_TOPICS } from "@/features/interview/schemas";
+import { DEFAULT_TOPICS, MAX_CLARIFICATIONS, MAX_FOLLOW_UPS, MAX_TOPICS } from "@/features/interview/schemas";
 import { createNodes } from "@/features/interview/graph/nodes";
 import { InterviewState, type InterviewStateType } from "@/features/interview/graph/state";
 
-/** Longest possible run: every topic uses all its follow-ups, two nodes per answer, plus setup and report. */
-export const RECURSION_LIMIT = MAX_TOPICS * (MAX_FOLLOW_UPS + 1) * 2 + 5;
+/** Longest possible run: every follow-up used and every question reworded, two nodes per reply, plus setup, introduction and report. */
+export const RECURSION_LIMIT = MAX_TOPICS * (MAX_FOLLOW_UPS + 1) * (MAX_CLARIFICATIONS + 1) * 2 + 7;
+
+const listener = (state: InterviewStateType) => (state.introduced ? "rubricEvaluator" : "introductionListener");
 
 export function routeEntry(state: InterviewStateType) {
   if (state.topics.length === 0) return "roleAnalyst";
   if (state.endRequested) return "reportGenerator";
-  return "rubricEvaluator";
+  return listener(state);
 }
 
 export function routeAfterEvaluation(state: InterviewStateType) {
-  return state.evaluations.at(-1)?.nextAction === "finish" ? "reportGenerator" : "interviewerNode";
+  return state.next ? "interviewerNode" : "reportGenerator";
 }
 
 /** Loops while answers are queued; otherwise hands control back to the candidate. */
 export function routeAfterQuestion(state: InterviewStateType) {
-  return state.pendingAnswers.length > 0 ? "rubricEvaluator" : END;
+  return state.pendingAnswers.length > 0 ? listener(state) : END;
 }
 
 export function buildInterviewGraph(llm: InterviewLlm) {
@@ -27,14 +29,21 @@ export function buildInterviewGraph(llm: InterviewLlm) {
   return new StateGraph(InterviewState)
     .addNode("roleAnalyst", nodes.roleAnalyst)
     .addNode("contextLoader", nodes.contextLoader)
+    .addNode("introductionListener", nodes.introductionListener)
     .addNode("rubricEvaluator", nodes.rubricEvaluator)
     .addNode("interviewerNode", nodes.interviewerNode)
     .addNode("reportGenerator", nodes.reportGenerator)
-    .addConditionalEdges(START, routeEntry, ["roleAnalyst", "rubricEvaluator", "reportGenerator"])
+    .addConditionalEdges(START, routeEntry, [
+      "roleAnalyst",
+      "introductionListener",
+      "rubricEvaluator",
+      "reportGenerator",
+    ])
     .addEdge("roleAnalyst", "contextLoader")
     .addEdge("contextLoader", "interviewerNode")
+    .addEdge("introductionListener", "interviewerNode")
     .addConditionalEdges("rubricEvaluator", routeAfterEvaluation, ["interviewerNode", "reportGenerator"])
-    .addConditionalEdges("interviewerNode", routeAfterQuestion, ["rubricEvaluator", END])
+    .addConditionalEdges("interviewerNode", routeAfterQuestion, ["introductionListener", "rubricEvaluator", END])
     .addEdge("reportGenerator", END)
     .compile();
 }
@@ -50,10 +59,14 @@ export async function runInterviewGraph(llm: InterviewLlm, input: GraphInput): P
       topics: [],
       topicIndex: 0,
       followUpCount: 0,
+      difficulty: 1,
+      clarifications: 0,
+      introduced: false,
       pendingAnswers: [],
       endRequested: false,
       report: null,
       ...input,
+      next: null,
     },
     { recursionLimit: RECURSION_LIMIT },
   );

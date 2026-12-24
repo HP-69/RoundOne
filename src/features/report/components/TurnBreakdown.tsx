@@ -6,6 +6,7 @@ import { competenciesFor } from "@/features/interview/domain/scoring";
 
 const NEXT_LABEL: Record<NextAction, string | null> = {
   follow_up: "Led to a follow-up",
+  go_deeper: "Led to a harder question",
   next_topic: null,
   finish: null,
 };

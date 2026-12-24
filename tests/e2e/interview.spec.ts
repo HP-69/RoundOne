@@ -1,12 +1,19 @@
 import { expect, test } from "@playwright/test";
-import { failOnPageErrors, skipToReport, startInterview } from "./helpers";
+import { failOnPageErrors, introduceYourself, skipToReport, startInterview } from "./helpers";
 
 test("a posting becomes an interview, a report, and targeted practice", async ({ page }) => {
   const expectNoErrors = failOnPageErrors(page);
   await startInterview(page, { mode: "typing" });
   const question = page.getByRole("heading", { level: 1 });
-  await expect(question).toContainText("Payments Engineer");
+  await expect(question).toContainText("Payments Engineer role at Acme");
+  await expect(page.getByRole("button", { name: "End interview" })).toBeDisabled();
+  await introduceYourself(page);
+  await expect(page.getByText("Foundations")).toBeVisible();
   await expect(question).toContainText("Kafka");
+
+  await page.getByLabel("Your answer").fill("Sorry, what do you mean?");
+  await page.getByRole("button", { name: "Send answer" }).click();
+  await expect(question).toContainText("put it another way");
 
   await page.getByLabel("Your answer").fill("I would look at it.");
   await page.getByRole("button", { name: "Send answer" }).click();
@@ -37,6 +44,7 @@ test("a posting becomes an interview, a report, and targeted practice", async ({
 
 test("an answer survives a server failure and can be sent again", async ({ page }) => {
   await startInterview(page, { mode: "typing" });
+  await introduceYourself(page);
   await page.route(
     "**/api/interview/turn",
     (route) => route.fulfill({ status: 502, json: { error: "The AI provider isn't responding." } }),

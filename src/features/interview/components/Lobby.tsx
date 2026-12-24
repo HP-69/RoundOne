@@ -17,7 +17,7 @@ type Props = {
 export function Lobby({ session, voiceAvailable, onJoin }: Props) {
   const [mode, setMode] = useState<AnswerMode>(voiceAvailable ? "voice" : "text");
   const [readAloud, setReadAloud] = useState(true);
-  const resuming = session.evaluations.length > 0;
+  const resuming = session.messages.length > 1;
 
   const optionClass =
     "flex gap-3 rounded-xl border border-room-line p-4 has-checked:border-mint has-checked:bg-room-raised has-disabled:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-mint";
@@ -32,6 +32,11 @@ export function Lobby({ session, voiceAvailable, onJoin }: Props) {
           <p className="mt-4 text-lg text-room-muted">
             {roleName(session.position)}. {roundName(session.position)}, {session.topics.length} topics with up to two
             follow-ups each.
+          </p>
+          <p className="mt-3 text-room-muted">
+            {!session.introduced && "You'll introduce yourself first, which isn't scored. "}
+            Questions start with the basics and get harder while you&apos;re doing well. You can ask for a question to
+            be put another way at any time, without losing marks.
           </p>
 
           <fieldset className="mt-8 space-y-3">
