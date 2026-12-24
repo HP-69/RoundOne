@@ -7,6 +7,7 @@ const request = {
   prompt: "hi",
   jsonSchema: { type: "object", properties: {} },
   temperature: 0.1,
+  timeoutMs: 1000,
 };
 const model = (response: () => Promise<Response>) => {
   const send = vi.fn((...args: Parameters<typeof fetch>) => (void args, response()));
@@ -20,6 +21,7 @@ describe("Groq adapter", () => {
     );
     await expect(groq.generate(request)).resolves.toEqual({ text: "{}", inputTokens: 3, outputTokens: 4 });
     const body = JSON.parse(String(send.mock.calls[0][1]?.body));
+    expect(body.reasoning_effort).toBe("low");
     expect(body.response_format).toMatchObject({
       type: "json_schema",
       json_schema: { name: "evaluate", strict: true },
@@ -35,6 +37,12 @@ describe("Groq adapter", () => {
     await expect(model(async () => new Response(text, { status })).groq.generate(request)).rejects.toMatchObject({
       kind,
     });
+  });
+
+  it("keeps the failed output, which may quote the candidate, out of the error", async () => {
+    const body = { error: { code: "json_validate_failed", message: "bad json", failed_generation: "I was fired" } };
+    const failure = model(async () => Response.json(body, { status: 400 })).groq.generate(request);
+    await expect(failure).rejects.toThrow(/^Groq returned 400: json_validate_failed: bad json$/);
   });
 
   it("treats a network failure as unavailable", async () => {

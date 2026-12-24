@@ -5,6 +5,7 @@ export type ModelRequest = {
   prompt: string;
   jsonSchema: Record<string, unknown>;
   temperature: number;
+  timeoutMs: number;
 };
 
 export type ModelReply = { text: string; inputTokens?: number; outputTokens?: number };

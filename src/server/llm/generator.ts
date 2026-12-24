@@ -9,6 +9,7 @@ export type StructuredTask<T> = {
   system: string;
   prompt: string;
   temperature: number;
+  timeoutMs?: number;
   /** Returns a complaint to send back to the model, or null when the output is acceptable. */
   check?: (value: T) => string | null;
 };
@@ -18,6 +19,7 @@ export type Generate = <T>(task: StructuredTask<T>) => Promise<Generated<T>>;
 
 const ATTEMPTS_PER_MODEL = 2;
 const COOLDOWN_MS = 60_000;
+const DEFAULT_TIMEOUT_MS = 30_000;
 
 /**
  * Tries each model in order. A model gets one corrective retry for bad output; any other failure
@@ -60,6 +62,7 @@ async function runModel<T>(model: StructuredModel, task: StructuredTask<T>): Pro
         system: task.system,
         prompt,
         temperature: task.temperature,
+        timeoutMs: task.timeoutMs ?? DEFAULT_TIMEOUT_MS,
         jsonSchema,
       });
       const parsed = parseReply(reply.text, task.schema);
