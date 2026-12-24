@@ -199,7 +199,18 @@ export const turnRequestSchema = z.discriminatedUnion("action", [
 ]);
 export type TurnRequest = z.infer<typeof turnRequestSchema>;
 
+export const liveCallRequestSchema = z.object({
+  sessionId: z.string().min(1),
+  sdpOffer: z.string().max(60_000).startsWith("v=0", "That is not a WebRTC offer"),
+});
+
 /* ---------- API output ---------- */
+
+export type LiveCallAnswer = {
+  sdpAnswer: string;
+  /** The call ends by itself after this long. */
+  minutes: number;
+};
 
 export type MessageView = {
   id: string;

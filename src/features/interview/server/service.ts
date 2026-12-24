@@ -43,7 +43,7 @@ const sessionInclude = {
   report: true,
 } satisfies Prisma.InterviewSessionInclude;
 
-type SessionRow = Prisma.InterviewSessionGetPayload<{ include: typeof sessionInclude }>;
+export type SessionRow = Prisma.InterviewSessionGetPayload<{ include: typeof sessionInclude }>;
 
 const BAND_TO_DB = {
   "Strong Hire": "STRONG_HIRE",
@@ -61,7 +61,7 @@ const BAND_FROM_DB = {
 
 const stringList = z.array(z.string());
 
-function toPosition(row: SessionRow): Position {
+export function toPosition(row: SessionRow): Position {
   return {
     title: row.positionTitle,
     company: row.company,
@@ -72,10 +72,10 @@ function toPosition(row: SessionRow): Position {
   };
 }
 
-const contextOf = (row: SessionRow): CandidateContext | null =>
+export const contextOf = (row: SessionRow): CandidateContext | null =>
   candidateContextSchema.nullable().parse(row.candidateContext);
 
-function toView(row: SessionRow): SessionView {
+export function toView(row: SessionRow): SessionView {
   // The posting and resume stay on the server; the browser never needs them back.
   const { title, company, level, round } = toPosition(row);
   return {
@@ -136,7 +136,7 @@ function toView(row: SessionRow): SessionView {
 }
 
 /** Someone else's interview is reported as missing, so ids cannot be probed. */
-async function findOwned(id: string, visitor: string): Promise<SessionRow | null> {
+export async function findOwned(id: string, visitor: string): Promise<SessionRow | null> {
   return db().interviewSession.findFirst({ where: { id, visitorId: visitor }, include: sessionInclude });
 }
 
@@ -319,6 +319,7 @@ export async function takeTurn(
   const row = await findOwned(request.sessionId, visitor);
   if (!row) throw new ApiError(404, "Interview not found");
   if (row.status === "COMPLETED") throw new ApiError(409, "This interview is already finished");
+  if (row.transportMode === "realtime") throw new ApiError(409, "This interview is a live call. Answer by voice");
 
   const lastMessage = row.messages[row.messages.length - 1];
   const pendingAnswers: CandidateAnswer[] = [];
@@ -370,9 +371,9 @@ export async function takeTurn(
   return (await getSession(row.id, visitor))!;
 }
 
-const transcriptOf = (view: SessionView) => view.messages.map(({ role, content }) => ({ role, content }));
+export const transcriptOf = (view: SessionView) => view.messages.map(({ role, content }) => ({ role, content }));
 
-async function practiceOf(row: SessionRow, visitor: string): Promise<Practice | null> {
+export async function practiceOf(row: SessionRow, visitor: string): Promise<Practice | null> {
   const original = row.practiceOfId ? await findOwned(row.practiceOfId, visitor) : null;
   return original && practiceFrom(original);
 }
@@ -390,6 +391,8 @@ export async function prepareNextQuestion(
     const row = await findOwned(id, visitor);
     // Before the introduction there is nothing to build on yet.
     if (!row || row.status === "COMPLETED" || !row.introduced) return;
+    // A live call words its own questions.
+    if (row.transportMode === "realtime") return;
     const ready = preparedQuestionSchema.nullable().parse(row.preparedQuestion);
     if (ready?.topicIndex === row.topicIndex + 1) return;
 
