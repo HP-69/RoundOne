@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Brand, DemoNotice } from "@/shared/ui/Brand";
+import { Brand, DemoNotice, MissingKeyNotice } from "@/shared/ui/Brand";
 import { SetupForm } from "@/features/interview/components/SetupForm";
-import { isDemoMode } from "@/server/config/env";
+import { interviewerConfigured, isDemoMode } from "@/server/config/env";
 import { InterviewList } from "@/features/history/components/InterviewList";
 import { log } from "@/server/observability/logger";
 import {
@@ -22,6 +22,7 @@ export default function HomePage() {
         <Brand />
       </header>
       {isDemoMode() && <DemoNotice className="mb-6" />}
+      {!interviewerConfigured() && <MissingKeyNotice className="mb-6" />}
 
       <main className="grid gap-x-16 gap-y-12 pt-6 lg:grid-cols-[1fr_22rem] lg:pt-10">
         <div>
