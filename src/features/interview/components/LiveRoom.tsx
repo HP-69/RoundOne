@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { continueWithout, fetchSession, finishInterview } from "@/features/interview/client";
@@ -166,6 +167,8 @@ export function LiveRoom({ initialSession, transports, onFallback }: Props) {
   }, [phase, refresh]);
 
   const inCall = phase === "live" || phase === "connecting" || phase === "reconnecting";
+  /** Over before any question was answered, so there will never be a report. */
+  const unscorable = session.endedAt !== null && session.answered === 0;
   const lastQuestion = session.messages.findLast((m) => m.role === "AI")?.content ?? "";
 
   return (
@@ -187,14 +190,25 @@ export function LiveRoom({ initialSession, transports, onFallback }: Props) {
           </p>
         </Centered>
       ) : phase === "ungraded" || phase === "down" ? (
-        <Centered title={phase === "ungraded" ? "Your interview is saved" : "We lost the call"}>
-          {problem && (
+        <Centered
+          title={
+            unscorable
+              ? "This interview is over"
+              : phase === "ungraded"
+                ? "Your interview is saved"
+                : "We lost the call"
+          }
+        >
+          {unscorable && (
+            <p className="text-room-muted">It ended before you answered a question, so there is nothing to score.</p>
+          )}
+          {problem && !unscorable && (
             <p role="alert" className="text-room-text">
               {problem}
             </p>
           )}
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            {phase === "ungraded" ? (
+            {unscorable ? null : phase === "ungraded" ? (
               <button onClick={() => void finish()} className={primary}>
                 {problem ? "Try again" : "Write my report"}
               </button>
@@ -209,7 +223,11 @@ export function LiveRoom({ initialSession, transports, onFallback }: Props) {
                 Reconnect
               </button>
             )}
-            {!session.endedAt && (
+            {session.endedAt ? (
+              <Link href="/" className={unscorable ? primary : secondary}>
+                Start a new interview
+              </Link>
+            ) : (
               <>
                 {phase === "ungraded" && (
                   <button onClick={() => void connect("connecting")} className={secondary}>
