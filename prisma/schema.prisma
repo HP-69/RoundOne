@@ -135,6 +135,8 @@ model FinalReport {
   sessionId            String      @unique
   overallScore         Float
   verdictBand          VerdictBand
+  /// How deep the candidate's knowledge goes, in a few sentences.
+  summary              String      @default("")
   strengths            Json
   weakAreas            Json
   nextSteps            Json

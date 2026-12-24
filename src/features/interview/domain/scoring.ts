@@ -1,6 +1,12 @@
-import type { Round } from "@/features/position/catalog";
-import { nextStep, type Asked, type Step } from "@/features/interview/domain/depth";
-import { VERDICT_BANDS, type NextAction, type Rubric, type VerdictBand } from "@/features/interview/schemas";
+import type { Level, Round } from "@/features/position/catalog";
+import { expectedDepth, nextStep, type Asked, type Step } from "@/features/interview/domain/depth";
+import {
+  VERDICT_BANDS,
+  type Evaluation,
+  type NextAction,
+  type Rubric,
+  type VerdictBand,
+} from "@/features/interview/schemas";
 
 export const COMPETENCIES = [
   { key: "depthScore", label: "Technical depth" },
@@ -36,6 +42,19 @@ export function competencyAverages(evaluations: Scores[]): Record<CompetencyKey,
 
 export function overallScore(evaluations: Scores[]): number {
   return round1(mean(evaluations.flatMap((e) => COMPETENCIES.map((c) => e[c.key]))));
+}
+
+/**
+ * The answers that count towards the score. Harder questions are only asked of people who are doing well, so one
+ * beyond what the level expects can raise the score for its skill but never lower it.
+ */
+export function countedEvaluations<T extends Evaluation>(evaluations: T[], level: Level): T[] {
+  const isStretch = (e: Evaluation) => e.difficulty > expectedDepth(level);
+  return evaluations.filter((e) => {
+    if (!isStretch(e)) return true;
+    const expected = evaluations.filter((other) => other.skill === e.skill && !isStretch(other));
+    return expected.length === 0 || overallScore([e]) >= overallScore(expected);
+  });
 }
 
 export type Decision = Step | { action: Extract<NextAction, "next_topic" | "finish"> };

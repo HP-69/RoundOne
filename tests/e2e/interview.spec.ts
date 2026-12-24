@@ -21,6 +21,7 @@ test("a posting becomes an interview, a report, and targeted practice", async ({
 
   await skipToReport(page);
   await expect(page.getByRole("heading", { name: "Payments Engineer at Acme" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "How deep your knowledge goes" })).toBeVisible();
   await expect(page.getByText("“Production experience with Kafka”")).toBeVisible();
   await expect(page.locator("mark")).toHaveText("I would look at it");
 

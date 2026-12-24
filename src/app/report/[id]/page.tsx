@@ -13,7 +13,7 @@ import { VerdictBadge } from "@/features/report/components/VerdictBadge";
 import { getSession } from "@/features/interview/server/service";
 import { SCRIPTED_EVALUATOR } from "@/features/interview/schemas";
 import { roleName, roundName } from "@/features/position/format";
-import { competencyAverages, turnAverage } from "@/features/interview/domain/scoring";
+import { competencyAverages, countedEvaluations, turnAverage } from "@/features/interview/domain/scoring";
 
 export const metadata: Metadata = { title: "Report" };
 
@@ -23,7 +23,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   if (!session.report) redirect(`/interview/${session.id}`);
 
   const { report } = session;
-  const fit = assessRoleFit(session.roleProfile, session.evaluations);
+  const fit = assessRoleFit(session.roleProfile, session.evaluations, session.position.level);
   const turns = pairTurns(session);
   const topicsCovered = new Set(session.evaluations.map((e) => e.topic)).size;
   const spoken = turns.some((t) => t.answer.durationMs !== null);
@@ -72,6 +72,15 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
           </div>
         </section>
 
+        {report.summary && (
+          <section aria-labelledby="summary" className="max-w-3xl">
+            <h2 id="summary" className="font-display text-3xl font-bold tracking-tight">
+              How deep your knowledge goes
+            </h2>
+            <p className="mt-4 text-lg leading-relaxed">{report.summary}</p>
+          </section>
+        )}
+
         <section aria-labelledby="speech">
           <h2 id="speech" className="sr-only">
             Speech
@@ -90,13 +99,16 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
           )}
         </section>
 
-        <RoleFitTable fit={fit} />
+        <RoleFitTable fit={fit} position={session.position} />
 
         {!session.isSample && <PracticeButton sessionId={session.id} skills={skillsToPractise(fit)} />}
 
         <section className="grid gap-5 lg:grid-cols-2">
           <ChartCard title="Average by competency">
-            <CompetencyRadar round={session.position.round} averages={competencyAverages(session.evaluations)} />
+            <CompetencyRadar
+              round={session.position.round}
+              averages={competencyAverages(countedEvaluations(session.evaluations, session.position.level))}
+            />
           </ChartCard>
           <ChartCard title="Average by answer">
             <TurnBars
@@ -122,9 +134,10 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
           <p className="mt-2 mb-6 text-muted">
             <span className="marker">Highlighted text</span> is the passage the depth score rests on.
           </p>
-          <TurnBreakdown turns={turns} round={session.position.round} />
+          <TurnBreakdown turns={turns} round={session.position.round} level={session.position.level} />
           <p className="mt-6 text-sm text-muted">
-            Scored by {[...new Set(session.evaluations.map((e) => e.evaluatedBy))].join(" and ")}.
+            Scored by {[...new Set(session.evaluations.map((e) => e.evaluatedBy))].join(" and ")}. This is one practice
+            interview and scores can be wrong, so use them as a guide, not a judgement of you.
           </p>
         </section>
       </main>

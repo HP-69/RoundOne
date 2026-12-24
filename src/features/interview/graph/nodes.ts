@@ -13,7 +13,13 @@ import {
 } from "@/features/interview/schemas";
 import { nextStep, PASSING_DEPTH, startingDifficulty, type Asked } from "@/features/interview/domain/depth";
 import { introductionFor } from "@/features/interview/domain/introduction";
-import { decideNextAction, overallScore, reconcileBand, type Decision } from "@/features/interview/domain/scoring";
+import {
+  countedEvaluations,
+  decideNextAction,
+  overallScore,
+  reconcileBand,
+  type Decision,
+} from "@/features/interview/domain/scoring";
 import { aggregateSpeech } from "@/features/interview/domain/telemetry";
 import { alignTopics, profileFromCatalog, verifyProfile } from "@/features/position/domain/roleProfile";
 import { roleProfileSchema } from "@/features/position/schemas";
@@ -185,7 +191,7 @@ export function createNodes(llm: InterviewLlm) {
     },
 
     async reportGenerator(state: InterviewStateType): Promise<Update> {
-      const score = overallScore(state.evaluations);
+      const score = overallScore(countedEvaluations(state.evaluations, state.position.level));
       const synthesis = reportSynthesisSchema.parse(
         await llm.synthesizeReport({ ...state, ...job(state), overallScore: score }),
       );
