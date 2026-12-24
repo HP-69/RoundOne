@@ -1,9 +1,18 @@
 import { z } from "zod";
-import { levelSchema, roleProfileSchema, roundSchema, type Position } from "@/features/position/schemas";
+import {
+  levelSchema,
+  roleProfileSchema,
+  roundSchema,
+  type Position,
+  type RoleProfile,
+} from "@/features/position/schemas";
 import type { Prisma } from "@/generated/prisma/client";
 import { prepareQuestion } from "@/features/interview/graph/prepare";
 import { runInterviewGraph } from "@/features/interview/graph/interviewGraph";
 import type { CandidateAnswer, InterviewStateType } from "@/features/interview/graph/state";
+import { githubBriefFor, requireGithubUsername } from "@/lib/githubContext";
+import type { GithubBrief } from "@/lib/githubBrief";
+import { realtimeEnabled, voiceEnabled } from "@/server/config/env";
 import { log } from "@/server/observability/logger";
 import { db } from "@/server/db/client";
 import { ApiError } from "@/server/http/apiError";
@@ -11,14 +20,19 @@ import { assessRoleFit, skillsToPractise } from "@/features/report/domain/roleFi
 import type { InterviewLlm, Practice } from "@/features/interview/llm/port";
 import { getInterviewer } from "@/features/interview/llm";
 import {
+  candidateContextSchema,
   difficultySchema,
   evaluationSchema,
   preparedQuestionSchema,
   topicSchema,
+  transportModeSchema,
+  type CandidateContext,
   type FinalReportData,
   type SessionView,
   type StartInput,
+  type TransportMode,
   type TurnRequest,
+  type TranscriptSource,
   type VerdictBand,
 } from "@/features/interview/schemas";
 import { countFillerWords, countWords } from "@/features/interview/domain/telemetry";
@@ -58,6 +72,9 @@ function toPosition(row: SessionRow): Position {
   };
 }
 
+const contextOf = (row: SessionRow): CandidateContext | null =>
+  candidateContextSchema.nullable().parse(row.candidateContext);
+
 function toView(row: SessionRow): SessionView {
   // The posting and resume stay on the server; the browser never needs them back.
   const { title, company, level, round } = toPosition(row);
@@ -75,11 +92,14 @@ function toView(row: SessionRow): SessionView {
     introduced: row.introduced,
     createdAt: row.createdAt.toISOString(),
     completedAt: row.completedAt?.toISOString() ?? null,
+    transportMode: transportModeSchema.parse(row.transportMode),
+    endedAt: row.endedAt?.toISOString() ?? null,
+    repos: contextOf(row)?.github?.repos.map(({ name, url }) => ({ name, url })) ?? [],
     messages: row.messages.map((m) => ({
       id: m.id,
       role: m.role,
       content: m.content,
-      durationMs: m.durationMs,
+      durationMs: m.audioDurationMs,
       wordCount: m.wordCount,
       fillerWordCount: m.fillerWordCount,
       responseLatencyMs: m.responseLatencyMs,
@@ -179,9 +199,29 @@ export async function startInterview(
   visitor: string,
   llm: InterviewLlm = getInterviewer(),
 ): Promise<SessionView> {
-  const { topicCount, ...position } = input;
-  const state = await runInterviewGraph(llm, { position, topicCount });
-  return createSession(state, visitor, llm);
+  const { topicCount, github: profile, transportMode, ...position } = input;
+  const transport = chooseTransport(transportMode);
+  const github = profile ? await githubBriefFor(requireGithubUsername(profile)) : null;
+  const state = await runInterviewGraph(llm, { position, topicCount, github });
+  return createSession(state, visitor, llm, transport);
+}
+
+/** The ways of talking this deployment has keys for. Typing always works. */
+export const availableTransports = (): Record<TransportMode, boolean> => ({
+  realtime: realtimeEnabled(),
+  deepgram_stt: voiceEnabled(),
+  text_demo: true,
+});
+
+/** An explicit choice is never swapped for another one behind the candidate's back. */
+function chooseTransport(wanted?: TransportMode): TransportMode {
+  const available = availableTransports();
+  if (!wanted) return available.realtime ? "realtime" : available.deepgram_stt ? "deepgram_stt" : "text_demo";
+  if (!available[wanted]) {
+    const key = wanted === "realtime" ? "OPENAI_API_KEY" : "DEEPGRAM_API_KEY";
+    throw new ApiError(400, `That way of talking needs ${key} in .env. Choose another one.`);
+  }
+  return wanted;
 }
 
 /** A new interview for the same job, aimed at the skills that went worst last time. */
@@ -198,10 +238,19 @@ export async function practiseAgain(
     profile: toView(row).roleProfile,
     topicCount: row.maxTopics,
     practice: practiceFrom(row),
+    github: contextOf(row)?.github ?? null,
     // They introduced themselves last time.
     introduced: true,
   });
-  return createSession(state, visitor, llm, row.id);
+  const transport = transportModeSchema.parse(row.transportMode);
+  return createSession(
+    state,
+    visitor,
+    llm,
+    // A key may have been removed since the last interview.
+    availableTransports()[transport] ? transport : chooseTransport(),
+    row.id,
+  );
 }
 
 function practiceFrom(row: SessionRow): Practice {
@@ -214,7 +263,13 @@ function practiceFrom(row: SessionRow): Practice {
   };
 }
 
-async function createSession(state: InterviewStateType, visitor: string, llm: InterviewLlm, practiceOfId?: string) {
+async function createSession(
+  state: InterviewStateType,
+  visitor: string,
+  llm: InterviewLlm,
+  transportMode: TransportMode,
+  practiceOfId?: string,
+) {
   const { position, topicCount } = state;
   const profile = state.profile!;
   const row = await db().interviewSession.create({
@@ -230,6 +285,9 @@ async function createSession(state: InterviewStateType, visitor: string, llm: In
       resumeContext: position.resume,
       roleProfile: profile,
       evaluator: llm.name,
+      transportMode,
+      githubUsername: state.github?.username,
+      candidateContext: contextFrom(profile, state.github),
       topics: state.topics,
       currentTopic: state.topics[0].title,
       maxTopics: topicCount,
@@ -241,6 +299,12 @@ async function createSession(state: InterviewStateType, visitor: string, llm: In
   });
   return toView(row);
 }
+
+const contextFrom = (profile: RoleProfile, github: GithubBrief | null): CandidateContext => ({
+  github,
+  job: profile.summary,
+  resume: profile.requirements.map((r) => r.resumeQuote).filter(Boolean),
+});
 
 function aiMessage(state: InterviewStateType) {
   const content = state.transcript.at(-1)!.content;
@@ -286,6 +350,7 @@ export async function takeTurn(
     profile: view.roleProfile,
     topicCount: row.maxTopics,
     practice: await practiceOf(row, visitor),
+    github: contextOf(row)?.github ?? null,
     topics: view.topics,
     topicIndex: row.topicIndex,
     followUpCount: row.followUpCount,
@@ -300,7 +365,8 @@ export async function takeTurn(
     endRequested: request.action === "end",
   });
 
-  await persistTurn(row, state, pendingAnswers[0], lastMessage.sequence);
+  const source = request.action === "answer" ? (request.speech ? "deepgram" : "manual") : null;
+  await persistTurn(row, state, pendingAnswers[0], lastMessage.sequence, source);
   return (await getSession(row.id, visitor))!;
 }
 
@@ -332,6 +398,7 @@ export async function prepareNextQuestion(
       position: toPosition(row),
       profile: view.roleProfile,
       practice: await practiceOf(row, visitor),
+      github: contextOf(row)?.github ?? null,
       topics: view.topics,
       topicIndex: row.topicIndex,
       lastEvaluation: null,
@@ -354,7 +421,9 @@ async function persistTurn(
   state: InterviewStateType,
   answer: CandidateAnswer | undefined,
   lastSequence: number,
+  transcriptSource: TranscriptSource | null,
 ) {
+  const now = new Date();
   await db().$transaction(async (tx) => {
     const claimed = await tx.interviewSession.updateMany({
       where: { id: row.id, version: row.version, status: "IN_PROGRESS" },
@@ -366,7 +435,8 @@ async function persistTurn(
         clarifications: state.clarifications,
         introduced: state.introduced,
         currentTopic: state.topics[state.topicIndex].title,
-        ...(state.report && { status: "COMPLETED", completedAt: new Date() }),
+        startedAt: row.startedAt ?? now,
+        ...(state.report && { status: "COMPLETED", completedAt: now, endedAt: row.endedAt ?? now }),
       },
     });
     if (claimed.count === 0) throw new ApiError(409, "This question was already answered");
@@ -374,6 +444,7 @@ async function persistTurn(
     if (answer) {
       // Introductions and requests to reword a question are kept but not scored.
       const evaluation = state.evaluations[row.evaluations.length];
+      const { durationMs: audioDurationMs, ...telemetry } = answer.telemetry;
       await tx.message.create({
         data: {
           sessionId: row.id,
@@ -381,7 +452,9 @@ async function persistTurn(
           sequence: lastSequence + 1,
           content: answer.content,
           skipped: answer.skipped ?? false,
-          ...answer.telemetry,
+          ...telemetry,
+          audioDurationMs,
+          transcriptSource,
           ...(evaluation && { evaluation: { create: { sessionId: row.id, ...evaluation } } }),
         },
       });

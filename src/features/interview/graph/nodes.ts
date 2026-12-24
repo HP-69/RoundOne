@@ -28,9 +28,9 @@ import type { CandidateAnswer, InterviewStateType, NextQuestion } from "@/featur
 type Update = Partial<InterviewStateType>;
 
 /** The job being interviewed for, which every node after roleAnalyst relies on. */
-function job({ position, profile, practice }: InterviewStateType) {
+function job({ position, profile, practice, github }: InterviewStateType) {
   if (!profile) throw new Error("Role profile is missing: roleAnalyst has not run");
-  return { position, profile, practice };
+  return { position, profile, practice, github };
 }
 
 /** A skipped question scores the minimum without spending a model call on it. */

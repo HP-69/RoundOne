@@ -68,6 +68,16 @@ model InterviewSession {
   version          Int           @default(0)
   createdAt        DateTime      @default(now())
   completedAt      DateTime?
+  /// How the candidate talks to the interviewer: "realtime" | "deepgram_stt" | "text_demo"
+  transportMode    String        @default("realtime")
+  githubUsername   String?
+  /// What we know about the candidate: { github, job, resume } (see features/interview/schemas.ts)
+  candidateContext Json?
+  /// The OpenAI call that may write to this interview. A newer call replaces it, which shuts the older one out.
+  realtimeCallId   String?
+  /// First connection or first reply, and the end of the conversation. The report may come later.
+  startedAt        DateTime?
+  endedAt          DateTime?
 
   messages    Message[]
   evaluations TurnEvaluation[]
@@ -87,13 +97,20 @@ model Message {
   /// Position in the conversation. Timestamps can tie inside one transaction.
   sequence          Int
   /// Speaking time, first word to last. Null for typed answers.
-  durationMs        Int?
+  audioDurationMs   Int?        @map("durationMs")
   wordCount         Int         @default(0)
   fillerWordCount   Int         @default(0)
   /// End of AI speech to first candidate word. Null for typed answers.
   responseLatencyMs Int?
   skipped           Boolean     @default(false)
-  createdAt         DateTime    @default(now())
+  /// "openai_realtime" | "deepgram" | "manual". Null for questions this app wrote itself.
+  transcriptSource  String?
+  /// Set on answers from a live call, which are scored after it ends: what was asked, and the interviewer's
+  /// first impression (1 missing, 2 thin, 3 solid). The impression chooses the next question, never the score.
+  topicIndex        Int?
+  difficulty        Int?
+  solidity          Int?
+  timestamp         DateTime    @default(now()) @map("createdAt")
 
   session    InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   evaluation TurnEvaluation?

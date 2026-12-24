@@ -55,6 +55,7 @@ export async function runInterviewGraph(llm: InterviewLlm, input: GraphInput): P
     {
       profile: null,
       practice: null,
+      github: null,
       topicCount: DEFAULT_TOPICS,
       topics: [],
       topicIndex: 0,

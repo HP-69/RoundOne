@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { githubBriefSchema } from "@/lib/githubBrief";
 import { positionInputSchema, type Position, type RoleProfile } from "@/features/position/schemas";
 
 export const SCRIPTED_EVALUATOR = "scripted";
@@ -13,6 +14,24 @@ export const MAX_CLARIFICATIONS = 2;
 /** 1 = foundations, 2 = applied, 3 = advanced. See domain/depth.ts. */
 export const difficultySchema = z.union([z.literal(1), z.literal(2), z.literal(3)]);
 export type Difficulty = z.infer<typeof difficultySchema>;
+
+/** How the candidate and the interviewer talk to each other. */
+export const TRANSPORT_MODES = ["realtime", "deepgram_stt", "text_demo"] as const;
+export const transportModeSchema = z.enum(TRANSPORT_MODES);
+export type TransportMode = z.infer<typeof transportModeSchema>;
+
+/** What turned the candidate's words into text. */
+export type TranscriptSource = "openai_realtime" | "deepgram" | "manual";
+
+/** Kept on the session, so every later prompt sees the same facts about the candidate. */
+export const candidateContextSchema = z.object({
+  github: githubBriefSchema.nullable(),
+  /** What the job is, in a sentence or two. */
+  job: z.string(),
+  /** Resume lines that support a requirement, word for word. */
+  resume: z.array(z.string()),
+});
+export type CandidateContext = z.infer<typeof candidateContextSchema>;
 
 /* ---------- Graph and LLM outputs ---------- */
 
@@ -150,6 +169,10 @@ export type FinalReportData = z.infer<typeof finalReportSchema>;
 export const MAX_ANSWER_CHARS = 12_000;
 export const startRequestSchema = positionInputSchema.extend({
   topicCount: z.union(TOPIC_COUNTS.map((n) => z.literal(n))).default(DEFAULT_TOPICS),
+  /** Username or profile link. The server reads the profile itself, so a client cannot make one up. */
+  github: z.string().trim().max(200).optional(),
+  /** Left out, the server picks the best one it has keys for. */
+  transportMode: transportModeSchema.optional(),
 });
 /** What a client sends; defaults may be left out. */
 export type StartRequest = z.input<typeof startRequestSchema>;
@@ -207,6 +230,11 @@ export type SessionView = {
   introduced: boolean;
   createdAt: string;
   completedAt: string | null;
+  transportMode: TransportMode;
+  /** The conversation is over, though the report may not be written yet. */
+  endedAt: string | null;
+  /** Public repositories the interviewer knows about. */
+  repos: { name: string; url: string }[];
   messages: MessageView[];
   evaluations: EvaluationView[];
   report: FinalReportData | null;

@@ -12,6 +12,8 @@ const LIMITS = {
   turn: 150,
   voice: 200,
   upload: 20,
+  github: 30,
+  realtime: 20,
 } as const;
 export type LimitedAction = keyof typeof LIMITS;
 
